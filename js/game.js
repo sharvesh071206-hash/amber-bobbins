@@ -65,6 +65,9 @@
 
   const overlayTitle = document.getElementById("overlay-title");
   const overlayText = document.getElementById("overlay-text");
+  const victoryStats = document.getElementById("victory-stats");
+  const victoryScore = document.getElementById("victory-score");
+  const victoryThread = document.getElementById("victory-thread");
   const overlayBtn = document.getElementById("overlay-btn");
   const overlayMenuBtn = document.getElementById("overlay-menu-btn");
 
@@ -295,6 +298,7 @@
     if (state.mode === "playing") {
       state.mode = "paused";
       btnPause.textContent = "Resume";
+      if (victoryStats) victoryStats.classList.add("hidden");
       overlayTitle.textContent = "Paused";
       overlayText.textContent = "Take a breather — your bobbins are waiting.";
       overlayBtn.textContent = "Resume";
@@ -437,11 +441,18 @@
 
     if (completed === state.level.targetSeams) {
       state.mode = "levelComplete";
+      const remainingPct =
+        state.threadReserves.maxTotal > 0
+          ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
+          : 0;
+      if (victoryStats) victoryStats.classList.remove("hidden");
+      if (victoryScore) victoryScore.textContent = String(state.score.current);
+      if (victoryThread) victoryThread.textContent = `${state.threadReserves.total} (${remainingPct}%)`;
       if (state.level.current < window.LEVELS.length) {
         unlockLevel(state.level.current + 1);
         overlayTitle.textContent = `Level ${state.level.current} Complete!`;
-        overlayText.textContent = `Level ${state.level.current + 1} is now unlocked in the cavern.`;
-        overlayBtn.textContent = "Next Level";
+        overlayText.textContent = `All required seams completed before the thread ran out.`;
+        overlayBtn.textContent = `Continue to Level ${state.level.current + 1}`;
       } else {
         overlayTitle.textContent = "Cavern Restored!";
         overlayText.textContent = "You stitched every seam across all available levels.";

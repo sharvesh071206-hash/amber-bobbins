@@ -647,6 +647,40 @@ canvas {
   font-size: 2.15rem;
 }
 
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.victory-stats.hidden {
+  display: none;
+}
+
+.v-stat {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(16, 9, 5, 0.72);
+  border: 1px solid rgba(226, 181, 108, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.v-label {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.v-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--amber-bright);
+}
+
 .menu-buttons {
   display: flex;
   flex-direction: column;
