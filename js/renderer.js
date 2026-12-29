@@ -1,5 +1,15 @@
-// Canvas rendering routines for Amber Bobbins
+// Rich fantasy canvas rendering for Amber Bobbins (fossilized amber cavern style)
 window.Renderer = (function () {
+  // Deterministic floating amber dust motes
+  const DUST_MOTES = Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 197) % 920) + 20,
+    y: ((i * 131) % 540) + 20,
+    r: 1.2 + (i % 3) * 0.8,
+    speed: 6 + (i % 5) * 2.5,
+    phase: i * 0.9,
+    isTurquoise: i % 6 === 0,
+  }));
+
   function getThreadHex(colorKey) {
     const c = window.CONFIG.COLORS;
     if (colorKey === "copper") return c.threadCopper;
@@ -11,29 +21,43 @@ window.Renderer = (function () {
     return state.pegs.find((p) => p.id === pegId) || null;
   }
 
-  function drawBoard(ctx, width, height) {
+  function drawCavernBoard(ctx, width, height, elapsed) {
     const c = window.CONFIG.COLORS;
-    ctx.fillStyle = c.boardBg;
+
+    // Base dark brown rock
+    ctx.fillStyle = c.rockBase;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle workbench grain / vignette
-    const grad = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.45,
-      60,
-      width * 0.5,
-      height * 0.5,
-      width * 0.65
-    );
-    grad.addColorStop(0, "rgba(245, 166, 35, 0.08)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0.42)");
-    ctx.fillStyle = grad;
+    // Warm orange & subtle turquoise cavern lighting
+    const topWarm = ctx.createRadialGradient(width * 0.22, height * 0.14, 30, width * 0.22, height * 0.14, width * 0.65);
+    topWarm.addColorStop(0, c.warmGlow);
+    topWarm.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = topWarm;
     ctx.fillRect(0, 0, width, height);
 
-    // Cutting mat grid lines
+    const bottomTeal = ctx.createRadialGradient(width * 0.82, height * 0.88, 20, width * 0.82, height * 0.88, width * 0.5);
+    bottomTeal.addColorStop(0, c.turquoiseGlow);
+    bottomTeal.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = bottomTeal;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle stratified rock bands
+    ctx.fillStyle = c.rockStrata;
+    for (let i = 0; i < 6; i++) {
+      const y = 70 + i * 86;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(width * 0.3, y - 18, width * 0.65, y + 20, width, y - 6);
+      ctx.lineTo(width, y + 18);
+      ctx.bezierCurveTo(width * 0.65, y + 40, width * 0.3, y + 2, 0, y + 22);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Etched loom grid
     ctx.strokeStyle = c.gridLine;
     ctx.lineWidth = 1;
-    const step = 40;
+    const step = 48;
     ctx.beginPath();
     for (let x = step; x < width; x += step) {
       ctx.moveTo(x, 0);
@@ -45,38 +69,105 @@ window.Renderer = (function () {
     }
     ctx.stroke();
 
-    // Inner border
-    ctx.strokeStyle = c.boardEdge;
-    ctx.lineWidth = 3;
+    // Etched astrolabe / clockwork emblem in center stone
+    ctx.save();
+    ctx.translate(width * 0.5, height * 0.5);
+    ctx.strokeStyle = "rgba(226, 181, 108, 0.08)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 175, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([6, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 215, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Decorative brass mechanical border frame
+    ctx.strokeStyle = c.brassDark;
+    ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, width - 20, height - 20);
+    ctx.strokeStyle = "rgba(232, 190, 116, 0.28)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(16, 16, width - 32, height - 32);
+
+    // Subtle corner filigree brackets
+    const corners = [
+      [16, 16, 1, 1],
+      [width - 16, 16, -1, 1],
+      [16, height - 16, 1, -1],
+      [width - 16, height - 16, -1, -1],
+    ];
+    corners.forEach(([cx, cy, dx, dy]) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(dx, dy);
+      ctx.strokeStyle = c.brassLight;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 32);
+      ctx.lineTo(0, 0);
+      ctx.lineTo(32, 0);
+      ctx.stroke();
+      ctx.fillStyle = c.pegRune;
+      ctx.beginPath();
+      ctx.arc(10, 10, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Vignette depth shadow
+    const vig = ctx.createRadialGradient(width * 0.5, height * 0.5, width * 0.25, width * 0.5, height * 0.5, width * 0.68);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(8, 4, 2, 0.55)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, width, height);
+
+    // Floating amber dust motes
+    DUST_MOTES.forEach((m) => {
+      const y = (m.y - elapsed * m.speed + height * 10) % height;
+      const x = m.x + Math.sin(elapsed * 0.7 + m.phase) * 10;
+      const alpha = 0.22 + 0.22 * Math.sin(elapsed * 1.8 + m.phase);
+      ctx.fillStyle = m.isTurquoise
+        ? `rgba(79, 209, 197, ${alpha})`
+        : `rgba(255, 208, 102, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(x, y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   function drawResinHazards(ctx, state) {
     const c = window.CONFIG.COLORS;
     state.resinHazards.forEach((hazard) => {
       if (!hazard.active) return;
-      const pulse = 1 + Math.sin(state.elapsed * 2.2 + hazard.pulsePhase) * 0.06;
+      const pulse = 1 + Math.sin(state.elapsed * 2.1 + hazard.pulsePhase) * 0.05;
       const r = hazard.radius * pulse;
 
-      // Outer amber glow
-      const glow = ctx.createRadialGradient(
-        hazard.x,
-        hazard.y,
-        r * 0.2,
-        hazard.x,
-        hazard.y,
-        r * 1.45
-      );
-      glow.addColorStop(0, c.resinCore);
-      glow.addColorStop(0.65, c.resinGlow);
-      glow.addColorStop(1, "rgba(255, 184, 64, 0)");
-      ctx.fillStyle = glow;
+      // Ambient warm orange aura
+      const aura = ctx.createRadialGradient(hazard.x, hazard.y, r * 0.25, hazard.x, hazard.y, r * 1.65);
+      aura.addColorStop(0, c.resinGlow);
+      aura.addColorStop(1, "rgba(255, 160, 40, 0)");
+      ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(hazard.x, hazard.y, r * 1.45, 0, Math.PI * 2);
+      ctx.arc(hazard.x, hazard.y, r * 1.65, 0, Math.PI * 2);
       ctx.fill();
 
-      // Sticky blob body
-      ctx.fillStyle = c.resinCore;
+      // Fossilized amber body gradient
+      const bodyGrad = ctx.createRadialGradient(
+        hazard.x - r * 0.28,
+        hazard.y - r * 0.28,
+        r * 0.1,
+        hazard.x,
+        hazard.y,
+        r
+      );
+      bodyGrad.addColorStop(0, "#ffcf6e");
+      bodyGrad.addColorStop(0.45, c.resinCore);
+      bodyGrad.addColorStop(1, c.resinDeep);
+
+      ctx.fillStyle = bodyGrad;
       ctx.strokeStyle = c.resinEdge;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -84,10 +175,19 @@ window.Renderer = (function () {
       ctx.fill();
       ctx.stroke();
 
-      // Specular highlight
-      ctx.fillStyle = "rgba(255, 240, 200, 0.35)";
+      // Inner trapped bubbles / inclusions
+      ctx.fillStyle = "rgba(255, 240, 195, 0.32)";
       ctx.beginPath();
-      ctx.ellipse(hazard.x - r * 0.28, hazard.y - r * 0.3, r * 0.28, r * 0.16, -0.5, 0, Math.PI * 2);
+      ctx.arc(hazard.x + r * 0.22, hazard.y + r * 0.18, r * 0.13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(hazard.x - r * 0.1, hazard.y + r * 0.34, r * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glossy top highlight
+      ctx.fillStyle = "rgba(255, 248, 224, 0.48)";
+      ctx.beginPath();
+      ctx.ellipse(hazard.x - r * 0.3, hazard.y - r * 0.3, r * 0.28, r * 0.14, -0.55, 0, Math.PI * 2);
       ctx.fill();
     });
   }
@@ -101,13 +201,21 @@ window.Renderer = (function () {
 
       ctx.save();
       ctx.translate(gear.x, gear.y);
+
+      // Soft drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.beginPath();
+      ctx.arc(0, 5, outerR * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.rotate(gear.angle);
 
+      // Outer toothed wheel
       ctx.beginPath();
       for (let i = 0; i < teeth; i++) {
         const a0 = (i / teeth) * Math.PI * 2;
-        const a1 = ((i + 0.3) / teeth) * Math.PI * 2;
-        const a2 = ((i + 0.5) / teeth) * Math.PI * 2;
+        const a1 = ((i + 0.28) / teeth) * Math.PI * 2;
+        const a2 = ((i + 0.52) / teeth) * Math.PI * 2;
         const a3 = ((i + 0.8) / teeth) * Math.PI * 2;
         if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
         else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
@@ -116,18 +224,53 @@ window.Renderer = (function () {
         ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
       }
       ctx.closePath();
-      ctx.fillStyle = c.gearFill;
+
+      const metalGrad = ctx.createRadialGradient(-outerR * 0.25, -outerR * 0.25, 4, 0, 0, outerR);
+      metalGrad.addColorStop(0, c.gearBevel);
+      metalGrad.addColorStop(0.7, c.gearFill);
+      metalGrad.addColorStop(1, c.brassDark);
+      ctx.fillStyle = metalGrad;
       ctx.fill();
       ctx.strokeStyle = c.gearStroke;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      // Inner hub
+      // Recessed inner spokes
+      const spokeCount = 4;
+      ctx.strokeStyle = c.gearHub;
+      ctx.lineWidth = Math.max(4, innerR * 0.16);
+      for (let s = 0; s < spokeCount; s++) {
+        const a = (s / spokeCount) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * innerR * 0.45, Math.sin(a) * innerR * 0.45);
+        ctx.lineTo(Math.cos(a) * innerR * 0.78, Math.sin(a) * innerR * 0.78);
+        ctx.stroke();
+      }
+
+      // Rivets
+      ctx.fillStyle = c.gearStroke;
+      for (let s = 0; s < spokeCount; s++) {
+        const a = ((s + 0.5) / spokeCount) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * innerR * 0.66, Math.sin(a) * innerR * 0.66, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Inner hub & turquoise jewel core
       ctx.beginPath();
-      ctx.arc(0, 0, innerR * 0.42, 0, Math.PI * 2);
+      ctx.arc(0, 0, innerR * 0.36, 0, Math.PI * 2);
       ctx.fillStyle = c.gearHub;
       ctx.fill();
+      ctx.strokeStyle = c.gearStroke;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(4, innerR * 0.16), 0, Math.PI * 2);
+      ctx.fillStyle = c.gearGem;
+      ctx.shadowColor = c.gearGem;
+      ctx.shadowBlur = 8;
+      ctx.fill();
 
       ctx.restore();
     });
@@ -139,20 +282,23 @@ window.Renderer = (function () {
       const to = findPeg(state, seam.toPegId);
       if (!from || !to) return;
 
+      const hex = getThreadHex(seam.color);
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.lineTo(to.x, to.y);
 
       if (seam.completed) {
-        ctx.strokeStyle = getThreadHex(seam.color);
+        ctx.strokeStyle = hex;
+        ctx.shadowColor = hex;
+        ctx.shadowBlur = 10;
         ctx.lineWidth = 5;
         ctx.setLineDash([]);
       } else {
-        ctx.strokeStyle = getThreadHex(seam.color);
-        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = hex;
+        ctx.globalAlpha = 0.52;
         ctx.lineWidth = 3;
-        ctx.setLineDash([8, 8]);
+        ctx.setLineDash([9, 8]);
       }
       ctx.stroke();
       ctx.restore();
@@ -164,9 +310,12 @@ window.Renderer = (function () {
       const from = findPeg(state, seg.fromPegId);
       const to = findPeg(state, seg.toPegId);
       if (!from || !to) return;
+      const hex = getThreadHex(seg.color);
 
       ctx.save();
-      ctx.strokeStyle = getThreadHex(seg.color);
+      ctx.strokeStyle = hex;
+      ctx.shadowColor = hex;
+      ctx.shadowBlur = 8;
       ctx.lineWidth = 4;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -182,11 +331,14 @@ window.Renderer = (function () {
     if (!selectedId) return;
     const bobbin = state.bobbins.find((b) => b.id === selectedId);
     if (!bobbin) return;
+    const hex = getThreadHex(bobbin.color);
 
     ctx.save();
-    ctx.strokeStyle = getThreadHex(bobbin.color);
+    ctx.strokeStyle = hex;
+    ctx.shadowColor = hex;
+    ctx.shadowBlur = 8;
     ctx.lineWidth = 3;
-    ctx.setLineDash([5, 5]);
+    ctx.setLineDash([6, 6]);
     ctx.beginPath();
     ctx.moveTo(bobbin.x, bobbin.y);
     ctx.lineTo(state.input.pointerX, state.input.pointerY);
@@ -201,56 +353,112 @@ window.Renderer = (function () {
     state.pegs.forEach((peg) => {
       const isHovered = state.input.hoveredPegId === peg.id;
       ctx.save();
+
+      // Subtle turquoise hover ring
+      if (isHovered) {
+        ctx.strokeStyle = c.pegRune;
+        ctx.lineWidth = 2;
+        ctx.shadowColor = c.pegRune;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(peg.x, peg.y, r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
       ctx.beginPath();
-      ctx.arc(peg.x, peg.y, isHovered ? r + 3 : r, 0, Math.PI * 2);
-      ctx.fillStyle = isHovered ? c.pegHighlight : c.pegOuter;
+      ctx.arc(peg.x, peg.y + 3, r, 0, Math.PI * 2);
       ctx.fill();
 
+      // Brass peg cap
+      const pegGrad = ctx.createRadialGradient(peg.x - 3, peg.y - 3, 1, peg.x, peg.y, r);
+      pegGrad.addColorStop(0, isHovered ? c.pegHighlight : c.brassLight);
+      pegGrad.addColorStop(1, c.brassDark);
+      ctx.fillStyle = pegGrad;
       ctx.beginPath();
-      ctx.arc(peg.x, peg.y, r * 0.45, 0, Math.PI * 2);
+      ctx.arc(peg.x, peg.y, isHovered ? r + 2 : r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Center socket
+      ctx.beginPath();
+      ctx.arc(peg.x, peg.y, r * 0.42, 0, Math.PI * 2);
       ctx.fillStyle = c.pegInner;
       ctx.fill();
+
       ctx.restore();
     });
   }
 
   function drawBobbins(ctx, state) {
+    const c = window.CONFIG.COLORS;
     const r = window.CONFIG.BOBBIN_RADIUS;
 
     state.bobbins.forEach((bobbin) => {
       const ratio = bobbin.maxReserve > 0 ? Math.max(0, bobbin.reserve / bobbin.maxReserve) : 0;
       const isSelected = state.input.selectedBobbinId === bobbin.id;
+      const hex = getThreadHex(bobbin.color);
 
       ctx.save();
       ctx.translate(bobbin.x, bobbin.y);
 
+      // Selection aura
+      if (isSelected) {
+        ctx.strokeStyle = c.pegRune;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = c.pegRune;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
       // Shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
       ctx.beginPath();
-      ctx.arc(0, 4, r, 0, Math.PI * 2);
+      ctx.arc(0, 5, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Wooden spool rim
-      ctx.fillStyle = isSelected ? "#ffd890" : "#b88246";
-      ctx.strokeStyle = "#3a220e";
+      // Ornate brass spool flange
+      const rimGrad = ctx.createRadialGradient(-6, -6, 3, 0, 0, r);
+      rimGrad.addColorStop(0, isSelected ? "#ffe8a3" : c.brassLight);
+      rimGrad.addColorStop(0.7, c.brassMid);
+      rimGrad.addColorStop(1, c.brassDark);
+      ctx.fillStyle = rimGrad;
+      ctx.strokeStyle = "#2b1708";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Thread reserve arc
-      ctx.strokeStyle = getThreadHex(bobbin.color);
-      ctx.lineWidth = 6;
+      // Recessed thread track
+      ctx.strokeStyle = "rgba(25, 14, 6, 0.7)";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glowing thread reserve arc
+      ctx.strokeStyle = hex;
+      ctx.shadowColor = hex;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
       ctx.arc(0, 0, r - 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
-      // Center hole
-      ctx.fillStyle = "#2b190c";
+      // Center core
+      ctx.fillStyle = "#241308";
       ctx.beginPath();
-      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = c.brassLight;
+      ctx.lineWidth = 1;
+      ctx.stroke();
 
       ctx.restore();
     });
@@ -259,7 +467,7 @@ window.Renderer = (function () {
   function render(ctx, state) {
     const { CANVAS_WIDTH, CANVAS_HEIGHT } = window.CONFIG;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    drawBoard(ctx, CANVAS_WIDTH, CANVAS_HEIGHT);
+    drawCavernBoard(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, state.elapsed);
     drawResinHazards(ctx, state);
     drawSeamPatterns(ctx, state);
     drawActiveThreads(ctx, state);

@@ -1,27 +1,45 @@
-// Global configuration and visual constants for Amber Bobbins
+// Global configuration and fossilized amber cavern palette for Amber Bobbins
 window.CONFIG = {
   CANVAS_WIDTH: 960,
   CANVAS_HEIGHT: 580,
   MAX_DELTA: 0.05, // seconds, clamps frame spikes
 
   COLORS: {
-    boardBg: "#2e1e12",
-    boardEdge: "#5c3b20",
-    gridLine: "rgba(245, 198, 120, 0.07)",
-    pegOuter: "#b8864b",
-    pegInner: "#3b2514",
-    pegHighlight: "#ffd890",
-    gearFill: "#8b6331",
-    gearStroke: "#d8a85c",
-    gearHub: "#2c1b0e",
-    resinCore: "rgba(229, 130, 18, 0.78)",
-    resinGlow: "rgba(255, 184, 64, 0.25)",
-    resinEdge: "#ffb84d",
-    seamTarget: "rgba(255, 224, 158, 0.45)",
-    seamComplete: "#ffd06b",
-    threadGold: "#f5b841",
-    threadCopper: "#e07a5f",
-    threadTeal: "#5eb1a6",
+    // Cavern stone & lighting
+    rockBase: "#21140c",
+    rockStrata: "rgba(92, 54, 24, 0.18)",
+    warmGlow: "rgba(245, 140, 32, 0.16)",
+    turquoiseGlow: "rgba(79, 209, 197, 0.11)",
+    gridLine: "rgba(226, 181, 108, 0.06)",
+
+    // Brass / bronze trim
+    brassDark: "#4e3117",
+    brassMid: "#a67237",
+    brassLight: "#e8be74",
+
+    // Pegs
+    pegOuter: "#c48d49",
+    pegInner: "#28170b",
+    pegHighlight: "#ffe08a",
+    pegRune: "#4fd1c5",
+
+    // Mechanical gears
+    gearFill: "#754f25",
+    gearBevel: "#a87638",
+    gearStroke: "#e4b96c",
+    gearHub: "#23140a",
+    gearGem: "#4fd1c5",
+
+    // Fossilized amber resin hazards
+    resinCore: "rgba(232, 128, 16, 0.82)",
+    resinDeep: "rgba(165, 72, 8, 0.9)",
+    resinGlow: "rgba(255, 174, 52, 0.28)",
+    resinEdge: "#ffcb6b",
+
+    // Threads
+    threadGold: "#ffd062",
+    threadCopper: "#e8825a",
+    threadTeal: "#4fd1c5",
   },
 
   BOBBIN_RADIUS: 22,

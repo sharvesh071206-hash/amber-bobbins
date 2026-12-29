@@ -3,15 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Amber Bobbins</title>
+  <title>Amber Bobbins — Fossilized Cavern Loom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="game-shell">
     <header class="hud-bar">
       <div class="hud-brand">
-        <span class="brand-dot"></span>
-        <h1>Amber Bobbins</h1>
+        <span class="brand-gem" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>Amber Bobbins</h1>
+          <span class="brand-sub">Fossilized Cavern Loom</span>
+        </div>
       </div>
       <div class="hud-stats">
         <div class="stat">
@@ -24,28 +30,33 @@
         </div>
         <div class="stat">
           <span class="stat-label">Progress</span>
-          <span id="hud-progress" class="stat-value">0%</span>
+          <span id="hud-progress" class="stat-value stat-turquoise">0%</span>
         </div>
         <div class="stat">
           <span class="stat-label">Thread</span>
-          <span id="hud-thread" class="stat-value">100%</span>
+          <span id="hud-thread" class="stat-value stat-amber">100%</span>
         </div>
       </div>
     </header>
 
     <main class="canvas-wrap">
+      <span class="corner-rivet tl" aria-hidden="true"></span>
+      <span class="corner-rivet tr" aria-hidden="true"></span>
+      <span class="corner-rivet bl" aria-hidden="true"></span>
+      <span class="corner-rivet br" aria-hidden="true"></span>
       <canvas id="gameCanvas" width="960" height="580"></canvas>
       <div id="overlay" class="overlay">
         <div class="overlay-card">
+          <div class="overlay-crest" aria-hidden="true">◆</div>
           <h2 id="overlay-title">Amber Bobbins</h2>
-          <p id="overlay-text">Stitch the target seam patterns between pegs, dodge rotating gears, and avoid sticky resin hazards.</p>
-          <button id="overlay-btn" type="button">Start Game</button>
+          <p id="overlay-text">Stitch the luminous seam patterns between brass pegs, weave around ancient gears, and avoid fossilized resin hazards.</p>
+          <button id="overlay-btn" type="button">Enter the Cavern</button>
         </div>
       </div>
     </main>
 
     <footer class="controls-bar">
-      <span>Click and drag a bobbin toward a peg to preview a thread line.</span>
+      <span class="controls-hint">Drag a glowing bobbin toward a brass peg to cast a thread preview.</span>
       <div class="controls-actions">
         <button id="btn-pause" type="button" class="secondary">Pause</button>
         <button id="btn-reset" type="button" class="secondary">Reset Level</button>
