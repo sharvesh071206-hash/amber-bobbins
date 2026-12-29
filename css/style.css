@@ -153,6 +153,78 @@ body {
   line-height: 1.4;
 }
 
+.seam-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+.seam-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 0.76rem;
+  background: rgba(18, 10, 5, 0.55);
+  border: 1px solid rgba(226, 181, 108, 0.14);
+  color: var(--muted);
+}
+
+.seam-step-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.seam-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.seam-step.done {
+  border-color: rgba(79, 209, 197, 0.45);
+  background: rgba(79, 209, 197, 0.1);
+  color: var(--cream);
+}
+
+.seam-step.next {
+  border-color: var(--amber-bright);
+  background: rgba(245, 166, 35, 0.16);
+  color: var(--amber-bright);
+  box-shadow: 0 0 10px rgba(245, 166, 35, 0.25);
+}
+
+.seam-badge {
+  font-size: 0.64rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.seam-step.done .seam-badge {
+  color: #162a28;
+  background: var(--turquoise);
+}
+
+.seam-step.next .seam-badge {
+  color: #261406;
+  background: var(--amber-bright);
+}
+
+.seam-step.pending .seam-badge {
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .reserve-list {
   display: flex;
   flex-direction: column;

@@ -454,12 +454,14 @@ window.Renderer = (function () {
   }
 
   function drawSeamPatterns(ctx, state) {
-    state.seamPatterns.forEach((seam) => {
+    const nextIdx = state.seamPatterns.findIndex((s) => !s.completed);
+    state.seamPatterns.forEach((seam, idx) => {
       const from = findPeg(state, seam.fromPegId);
       const to = findPeg(state, seam.toPegId);
       if (!from || !to) return;
 
       const hex = getThreadHex(seam.color);
+      const isNext = idx === nextIdx;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
@@ -471,14 +473,29 @@ window.Renderer = (function () {
         ctx.shadowBlur = 10;
         ctx.lineWidth = 5;
         ctx.setLineDash([]);
+      } else if (isNext) {
+        const pulse = 0.72 + Math.sin(state.elapsed * 5) * 0.25;
+        ctx.strokeStyle = hex;
+        ctx.globalAlpha = pulse;
+        ctx.shadowColor = hex;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 7]);
       } else {
         ctx.strokeStyle = hex;
-        ctx.globalAlpha = 0.52;
-        ctx.lineWidth = 3;
-        ctx.setLineDash([9, 8]);
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 8]);
       }
       ctx.stroke();
       ctx.restore();
+
+      // Step order badge at midpoint
+      const midX = (from.x + to.x) / 2;
+      const midY = (from.y + to.y) / 2;
+      const badgeBorder = seam.completed ? "#4fd1c5" : isNext ? "#ffd97d" : "rgba(226, 181, 108, 0.3)";
+      const badgeText = seam.completed ? `${idx + 1} ✓` : isNext ? `${idx + 1} NEXT` : String(idx + 1);
+      drawLabelBadge(ctx, badgeText, midX, midY, badgeBorder);
     });
   }
 
@@ -788,29 +805,50 @@ window.Renderer = (function () {
       y: 12 + peg.y * scaleY,
     });
 
-    // Draw seams
-    state.seamPatterns.forEach((seam) => {
+    // Draw seams with next-step highlight
+    const nextIdx = state.seamPatterns.findIndex((s) => !s.completed);
+    state.seamPatterns.forEach((seam, idx) => {
       const fromPeg = findPeg(state, seam.fromPegId);
       const toPeg = findPeg(state, seam.toPegId);
       if (!fromPeg || !toPeg) return;
       const a = toPreview(fromPeg);
       const b = toPreview(toPeg);
       const hex = getThreadHex(seam.color);
+      const isNext = idx === nextIdx;
 
       previewCtx.save();
       previewCtx.strokeStyle = hex;
-      previewCtx.lineWidth = seam.completed ? 3.5 : 2;
-      if (!seam.completed) {
-        previewCtx.globalAlpha = 0.5;
-        previewCtx.setLineDash([4, 4]);
-      } else {
+      previewCtx.lineWidth = seam.completed ? 3.5 : isNext ? 3 : 1.8;
+      if (seam.completed) {
         previewCtx.shadowColor = hex;
         previewCtx.shadowBlur = 6;
+      } else if (isNext) {
+        previewCtx.shadowColor = hex;
+        previewCtx.shadowBlur = 8;
+        previewCtx.setLineDash([4, 3]);
+      } else {
+        previewCtx.globalAlpha = 0.35;
+        previewCtx.setLineDash([4, 4]);
       }
       previewCtx.beginPath();
       previewCtx.moveTo(a.x, a.y);
       previewCtx.lineTo(b.x, b.y);
       previewCtx.stroke();
+      previewCtx.restore();
+
+      // Tiny order number at midpoint
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      previewCtx.save();
+      previewCtx.fillStyle = seam.completed ? "#4fd1c5" : isNext ? "#ffd97d" : "#2b1b10";
+      previewCtx.beginPath();
+      previewCtx.arc(mx, my, 6.5, 0, Math.PI * 2);
+      previewCtx.fill();
+      previewCtx.fillStyle = seam.completed || isNext ? "#1a1008" : "#c9ad8a";
+      previewCtx.font = "700 8px Inter, sans-serif";
+      previewCtx.textAlign = "center";
+      previewCtx.textBaseline = "middle";
+      previewCtx.fillText(String(idx + 1), mx, my + 0.5);
       previewCtx.restore();
     });
 

@@ -14,6 +14,7 @@
   const previewCanvas = document.getElementById("patternPreviewCanvas");
   const previewCtx = previewCanvas ? previewCanvas.getContext("2d") : null;
   const previewLevelName = document.getElementById("preview-level-name");
+  const seamStepsList = document.getElementById("seam-steps-list");
   const reserveTotalLabel = document.getElementById("reserve-total-label");
   const reserveList = document.getElementById("reserve-list");
 
@@ -172,6 +173,27 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
+  function renderSeamChecklist() {
+    if (!seamStepsList) return;
+    seamStepsList.innerHTML = "";
+    const nextIdx = state.seamPatterns.findIndex((s) => !s.completed);
+    state.seamPatterns.forEach((seam, idx) => {
+      const status = seam.completed ? "done" : idx === nextIdx ? "next" : "pending";
+      const badge = status === "done" ? "Done" : status === "next" ? "Next" : "Wait";
+      const hex = getThreadColorHex(seam.color);
+      const item = document.createElement("div");
+      item.className = `seam-step ${status}`;
+      item.innerHTML = `
+        <span class="seam-step-left">
+          <span class="seam-dot" style="background:${hex}"></span>
+          <span>${idx + 1}. ${seam.fromPegId.toUpperCase()} → ${seam.toPegId.toUpperCase()}</span>
+        </span>
+        <span class="seam-badge">${badge}</span>
+      `;
+      seamStepsList.appendChild(item);
+    });
+  }
+
   function updateHUD() {
     hudLevel.textContent = String(state.level.current);
     hudScore.textContent = String(state.score.current);
@@ -192,6 +214,7 @@
     if (reserveTotalLabel) reserveTotalLabel.textContent = `${threadPct}%`;
     const activeLevel = window.LEVELS[state.level.current - 1];
     if (previewLevelName && activeLevel) previewLevelName.textContent = activeLevel.name;
+    renderSeamChecklist();
     renderReserveBars();
     window.Renderer.renderPatternPreview(previewCtx, state);
   }
