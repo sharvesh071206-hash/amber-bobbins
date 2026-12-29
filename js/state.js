@@ -54,5 +54,14 @@ window.createInitialState = function () {
       hoveredBobbinId: null,
       hoveredPegId: null,
     },
+
+    // Visual feedback for winding & correct/incorrect connections
+    feedback: {
+      message: "",
+      type: "", // 'success' | 'error'
+      timer: 0,
+      errorLine: null, // { x1, y1, x2, y2, timer }
+      sparks: [], // { x, y, vx, vy, color, life, maxLife }
+    },
   };
 };

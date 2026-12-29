@@ -264,21 +264,61 @@
     return state.pegs.find((p) => Math.hypot(p.x - x, p.y - y) <= r) || null;
   }
 
+  function showFeedback(message, type) {
+    state.feedback.message = message;
+    state.feedback.type = type;
+    state.feedback.timer = 1.6;
+  }
+
+  function spawnSparks(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const speed = 55 + Math.random() * 85;
+      state.feedback.sparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * speed,
+        vy: Math.sin(a) * speed,
+        color,
+        life: 0.55 + Math.random() * 0.25,
+        maxLife: 0.8,
+      });
+    }
+  }
+
   function tryCompleteSeam(bobbin, targetPeg) {
     if (!bobbin || !targetPeg || bobbin.attachedPegId === targetPeg.id) return;
 
-    const seam = state.seamPatterns.find(
-      (s) =>
-        !s.completed &&
-        s.color === bobbin.color &&
-        ((s.fromPegId === bobbin.attachedPegId && s.toPegId === targetPeg.id) ||
-          (s.toPegId === bobbin.attachedPegId && s.fromPegId === targetPeg.id))
-    );
+    const nextIdx = state.seamPatterns.findIndex((s) => !s.completed);
+    if (nextIdx === -1) return;
+    const nextSeam = state.seamPatterns[nextIdx];
 
-    if (!seam) return;
+    const matchesEndpoints =
+      (nextSeam.fromPegId === bobbin.attachedPegId && nextSeam.toPegId === targetPeg.id) ||
+      (nextSeam.toPegId === bobbin.attachedPegId && nextSeam.fromPegId === targetPeg.id);
 
     const prevPegId = bobbin.attachedPegId;
     const fromPeg = state.pegs.find((p) => p.id === prevPegId);
+
+    if (!matchesEndpoints || nextSeam.color !== bobbin.color) {
+      if (fromPeg) {
+        state.feedback.errorLine = {
+          x1: fromPeg.x,
+          y1: fromPeg.y,
+          x2: targetPeg.x,
+          y2: targetPeg.y,
+          timer: 0.45,
+        };
+      }
+      const msg =
+        nextSeam.color !== bobbin.color
+          ? `Use the ${nextSeam.color.toUpperCase()} bobbin for Seam ${nextIdx + 1}`
+          : `Next: ${nextSeam.fromPegId.toUpperCase()} → ${nextSeam.toPegId.toUpperCase()}`;
+      showFeedback(msg, "error");
+      return;
+    }
+
+    const seam = nextSeam;
     const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
     const cost = Math.min(bobbin.reserve, Math.max(40, Math.round(dist * 0.5)));
 
@@ -299,7 +339,11 @@
       color: seam.color,
       bobbinId: bobbin.id,
       cost,
+      progress: 0, // animates 0 -> 1
     });
+
+    spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 14);
+    showFeedback(`✓ Seam ${nextIdx + 1} connected! +100`, "success");
 
     state.score.current += 100;
     if (state.score.current > state.score.high) state.score.high = state.score.current;
@@ -521,6 +565,29 @@
     state.gears.forEach((gear) => {
       gear.angle += gear.speed * dt;
     });
+
+    // Animate winding thread progress & feedback effects
+    state.threadReserves.activeThreads.forEach((seg) => {
+      if (typeof seg.progress === "number" && seg.progress < 1) {
+        seg.progress = Math.min(1, seg.progress + dt * 2.8);
+      }
+    });
+
+    if (state.feedback.timer > 0) {
+      state.feedback.timer = Math.max(0, state.feedback.timer - dt);
+    }
+    if (state.feedback.errorLine) {
+      state.feedback.errorLine.timer -= dt;
+      if (state.feedback.errorLine.timer <= 0) state.feedback.errorLine = null;
+    }
+    state.feedback.sparks.forEach((sp) => {
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vx *= 0.94;
+      sp.vy *= 0.94;
+      sp.life -= dt;
+    });
+    state.feedback.sparks = state.feedback.sparks.filter((sp) => sp.life > 0);
 
     if (state.mode === "playing") {
       state.level.timeRemaining = Math.max(0, state.level.timeRemaining - dt);

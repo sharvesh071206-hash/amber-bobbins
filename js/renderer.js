@@ -505,19 +505,94 @@ window.Renderer = (function () {
       const to = findPeg(state, seg.toPegId);
       if (!from || !to) return;
       const hex = getThreadHex(seg.color);
+      const p = typeof seg.progress === "number" ? seg.progress : 1;
+      const ex = from.x + (to.x - from.x) * p;
+      const ey = from.y + (to.y - from.y) * p;
 
       ctx.save();
       ctx.strokeStyle = hex;
       ctx.shadowColor = hex;
-      ctx.shadowBlur = 8;
-      ctx.lineWidth = 4;
+      ctx.shadowBlur = 11;
+      ctx.lineWidth = 4.5;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
+      ctx.lineTo(ex, ey);
       ctx.stroke();
+
+      // Animated glowing winding knot traveling along the thread
+      if (p < 1) {
+        ctx.fillStyle = "#fff7d6";
+        ctx.shadowColor = hex;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     });
+  }
+
+  function drawFeedback(ctx, state) {
+    const fb = state.feedback;
+    if (!fb) return;
+
+    // Brief incorrect-connection red/orange flash line
+    if (fb.errorLine) {
+      const el = fb.errorLine;
+      ctx.save();
+      ctx.strokeStyle = "#ff6b4a";
+      ctx.shadowColor = "#ff6b4a";
+      ctx.shadowBlur = 14;
+      ctx.globalAlpha = Math.max(0, el.timer / 0.45);
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(el.x1, el.y1);
+      ctx.lineTo(el.x2, el.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Success spark burst
+    fb.sparks.forEach((sp) => {
+      const a = Math.max(0, sp.life / sp.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = sp.color;
+      ctx.shadowColor = sp.color;
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 3 * a + 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    // Floating status toast inside canvas
+    if (fb.timer > 0 && fb.message) {
+      const alpha = Math.min(1, fb.timer * 2.2);
+      const isErr = fb.type === "error";
+      const border = isErr ? "#ff6b4a" : "#4fd1c5";
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "700 13px Inter, Segoe UI, sans-serif";
+      const w = ctx.measureText(fb.message).width + 28;
+      const h = 30;
+      const x = window.CONFIG.CANVAS_WIDTH / 2 - w / 2;
+      const y = 26;
+      ctx.fillStyle = isErr ? "rgba(62, 18, 12, 0.92)" : "rgba(14, 42, 39, 0.92)";
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = isErr ? "#ffd0c4" : "#e6fffc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(fb.message, window.CONFIG.CANVAS_WIDTH / 2, y + h / 2 + 0.5);
+      ctx.restore();
+    }
   }
 
   function drawDragPreview(ctx, state) {
@@ -787,6 +862,7 @@ window.Renderer = (function () {
     drawDragPreview(ctx, state);
     drawPegs(ctx, state);
     drawBobbins(ctx, state);
+    drawFeedback(ctx, state);
   }
 
   function renderPatternPreview(previewCtx, state) {
