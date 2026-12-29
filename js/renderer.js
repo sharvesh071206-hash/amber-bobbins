@@ -365,8 +365,34 @@ window.Renderer = (function () {
     });
   }
 
+  function drawGearCouplings(ctx, state) {
+    if (!state.gears || state.gears.length < 2) return;
+    ctx.save();
+    for (let i = 0; i < state.gears.length - 1; i++) {
+      const a = state.gears[i];
+      const b = state.gears[i + 1];
+      ctx.strokeStyle = "rgba(228, 185, 108, 0.42)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Show transferred direction & strength at midpoint
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const ratio = (Math.abs(b.speed) / Math.max(0.1, Math.abs(a.speed))).toFixed(2);
+      const dir = b.speed >= 0 ? "↻ CW" : "↺ CCW";
+      drawLabelBadge(ctx, `TRANSFER ${ratio}x ${dir}`, mx, my - 14, "#4fd1c5");
+    }
+    ctx.restore();
+  }
+
   function drawGears(ctx, state) {
     const c = window.CONFIG.COLORS;
+    drawGearCouplings(ctx, state);
     state.gears.forEach((gear) => {
       const outerR = gear.radius;
       const innerR = gear.radius - 9;
@@ -448,7 +474,9 @@ window.Renderer = (function () {
       ctx.restore();
 
       if (gear.id) {
-        drawLabelBadge(ctx, `${gear.id.toUpperCase()} • GEAR`, gear.x, gear.y + outerR + 12, c.gearStroke);
+        const dirIcon = gear.speed >= 0 ? "↻" : "↺";
+        const strength = Math.abs(gear.speed).toFixed(1);
+        drawLabelBadge(ctx, `${gear.id.toUpperCase()} • ${dirIcon} ${strength}x`, gear.x, gear.y + outerR + 12, c.gearStroke);
       }
     });
   }

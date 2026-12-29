@@ -434,6 +434,15 @@
     showFeedback(`✓ Seam ${nextIdx + 1} connected! +${points}${streakLabel}`, "success");
     if (targetPeg.id === "p2") advanceTutorial(3);
 
+    // Transfer winding rotation impulse through connected gears (Level 2+)
+    if (state.gears.length > 0) {
+      state.gears.forEach((g, idx) => {
+        const direction = idx % 2 === 0 ? 1 : -1;
+        const strength = Math.pow(0.85, idx);
+        g.impulse = (g.impulse || 0) + direction * 2.8 * strength;
+      });
+    }
+
     const completed = state.seamPatterns.filter((s) => s.completed).length;
     state.level.completedSeams = completed;
     state.level.progress = state.level.targetSeams > 0 ? completed / state.level.targetSeams : 0;
@@ -672,12 +681,15 @@
     if (state.mode === "paused") return;
 
     state.elapsed += dt;
-    // Gears and resin hazards stay inactive during gameplay per current design
-    if (state.mode === "title") {
-      state.gears.forEach((gear) => {
+    // Transfer rotational impulses from winding bobbins to neighbouring gears
+    state.gears.forEach((gear) => {
+      if (state.mode === "title") {
         gear.angle += gear.speed * dt;
-      });
-    }
+      } else if (gear.impulse && Math.abs(gear.impulse) > 0.02) {
+        gear.angle += gear.impulse * dt;
+        gear.impulse *= Math.pow(0.22, dt);
+      }
+    });
 
     // Animate winding thread progress & feedback effects
     state.threadReserves.activeThreads.forEach((seg) => {
