@@ -18,6 +18,7 @@
   const reserveTotalLabel = document.getElementById("reserve-total-label");
   const reserveList = document.getElementById("reserve-list");
 
+  const btnUnwind = document.getElementById("btn-unwind");
   const btnHelp = document.getElementById("btn-help");
 
   const overlay = document.getElementById("overlay");
@@ -307,19 +308,20 @@
     const fromPeg = state.pegs.find((p) => p.id === prevPegId);
 
     if (!matchesEndpoints || nextSeam.color !== bobbin.color) {
+      state.score.combo = 0;
       if (fromPeg) {
         state.feedback.errorLine = {
           x1: fromPeg.x,
           y1: fromPeg.y,
           x2: targetPeg.x,
           y2: targetPeg.y,
-          timer: 0.45,
+          timer: 0.5,
         };
       }
       const msg =
         nextSeam.color !== bobbin.color
-          ? `Use the ${nextSeam.color.toUpperCase()} bobbin for Seam ${nextIdx + 1}`
-          : `Next: ${nextSeam.fromPegId.toUpperCase()} → ${nextSeam.toPegId.toUpperCase()}`;
+          ? `Invalid route! Use ${nextSeam.color.toUpperCase()} bobbin for Seam ${nextIdx + 1} (Z to unwind)`
+          : `Invalid route! Expected ${nextSeam.fromPegId.toUpperCase()} → ${nextSeam.toPegId.toUpperCase()} (Z to unwind)`;
       showFeedback(msg, "error");
       return;
     }
@@ -365,11 +367,14 @@
       progress: 0, // animates 0 -> 1
     });
 
-    spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 14);
-    showFeedback(`✓ Seam ${nextIdx + 1} connected! +100`, "success");
-
-    state.score.current += 100;
+    state.score.combo += 1;
+    const points = 100 + (state.score.combo - 1) * 25;
+    state.score.current += points;
     if (state.score.current > state.score.high) state.score.high = state.score.current;
+
+    spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 14);
+    const streakLabel = state.score.combo > 1 ? ` (x${state.score.combo} streak)` : "";
+    showFeedback(`✓ Seam ${nextIdx + 1} connected! +${points}${streakLabel}`, "success");
 
     const completed = state.seamPatterns.filter((s) => s.completed).length;
     state.level.completedSeams = completed;
@@ -548,6 +553,10 @@
     if (state.mode === "playing") hideOverlay();
     else showScreen(screenTitle);
   });
+
+  if (btnUnwind) {
+    btnUnwind.addEventListener("click", unwindLatestConnection);
+  }
 
   if (btnHelp) {
     btnHelp.addEventListener("click", () => showScreen(screenControls));
