@@ -318,6 +318,16 @@
     const peg = findPegAt(pos.x, pos.y);
     state.input.hoveredBobbinId = bobbin ? bobbin.id : null;
     state.input.hoveredPegId = peg ? peg.id : null;
+
+    if (state.mode !== "playing") {
+      canvas.style.cursor = "default";
+    } else if (state.input.selectedBobbinId) {
+      canvas.style.cursor = "grabbing";
+    } else if (bobbin || peg) {
+      canvas.style.cursor = "grab";
+    } else {
+      canvas.style.cursor = "default";
+    }
   });
 
   window.addEventListener("pointerup", () => {

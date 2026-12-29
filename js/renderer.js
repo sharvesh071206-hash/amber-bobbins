@@ -358,6 +358,10 @@ window.Renderer = (function () {
       ctx.beginPath();
       ctx.ellipse(hazard.x - r * 0.3, hazard.y - r * 0.3, r * 0.28, r * 0.14, -0.55, 0, Math.PI * 2);
       ctx.fill();
+
+      if (hazard.id) {
+        drawLabelBadge(ctx, `${hazard.id.toUpperCase()} • RESIN`, hazard.x, hazard.y + r + 12, c.resinEdge);
+      }
     });
   }
 
@@ -442,6 +446,10 @@ window.Renderer = (function () {
       ctx.fill();
 
       ctx.restore();
+
+      if (gear.id) {
+        drawLabelBadge(ctx, `${gear.id.toUpperCase()} • GEAR`, gear.x, gear.y + outerR + 12, c.gearStroke);
+      }
     });
   }
 
