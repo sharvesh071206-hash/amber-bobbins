@@ -3,6 +3,7 @@ window.LEVELS = [
   {
     id: 1,
     name: "First Stitch",
+    timeLimit: 90,
     threadReserves: {
       gold: 420,
       copper: 320,
@@ -39,6 +40,7 @@ window.LEVELS = [
   {
     id: 2,
     name: "Resin Chamber",
+    timeLimit: 110,
     threadReserves: {
       gold: 480,
       teal: 420,

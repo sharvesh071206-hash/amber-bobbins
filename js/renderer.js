@@ -515,48 +515,90 @@ window.Renderer = (function () {
     ctx.restore();
   }
 
+  function drawLabelBadge(ctx, text, x, y, borderHex) {
+    ctx.save();
+    ctx.font = "700 10px Inter, Segoe UI, sans-serif";
+    const padX = 6;
+    const textW = ctx.measureText(text).width;
+    const w = textW + padX * 2;
+    const h = 16;
+
+    ctx.fillStyle = "rgba(18, 10, 5, 0.88)";
+    ctx.strokeStyle = borderHex || "rgba(226, 181, 108, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f8ecd4";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
   function drawPegs(ctx, state) {
     const c = window.CONFIG.COLORS;
-    const r = window.CONFIG.PEG_RADIUS;
+    const r = window.CONFIG.PEG_RADIUS + 2;
 
-    state.pegs.forEach((peg) => {
+    state.pegs.forEach((peg, idx) => {
       const isHovered = state.input.hoveredPegId === peg.id;
+      const pulse = isHovered ? 1 + Math.sin(state.elapsed * 7) * 0.08 : 1;
       ctx.save();
 
-      // Subtle turquoise hover ring
+      // Subtle turquoise hover halo
       if (isHovered) {
         ctx.strokeStyle = c.pegRune;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.shadowColor = c.pegRune;
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.beginPath();
-        ctx.arc(peg.x, peg.y, r + 6, 0, Math.PI * 2);
+        ctx.arc(peg.x, peg.y, (r + 7) * pulse, 0, Math.PI * 2);
         ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
-      // Shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      // Drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
       ctx.beginPath();
       ctx.arc(peg.x, peg.y + 3, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Brass peg cap
-      const pegGrad = ctx.createRadialGradient(peg.x - 3, peg.y - 3, 1, peg.x, peg.y, r);
+      // Metallic outer bevel rim
+      const pegGrad = ctx.createRadialGradient(peg.x - 4, peg.y - 4, 1, peg.x, peg.y, r);
       pegGrad.addColorStop(0, isHovered ? c.pegHighlight : c.brassLight);
+      pegGrad.addColorStop(0.65, c.brassMid);
       pegGrad.addColorStop(1, c.brassDark);
       ctx.fillStyle = pegGrad;
+      ctx.strokeStyle = isHovered ? c.pegRune : "#2b1708";
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(peg.x, peg.y, isHovered ? r + 2 : r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
 
-      // Center socket
+      // Visible winding thread groove ring
+      ctx.strokeStyle = "rgba(32, 18, 8, 0.72)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(peg.x, peg.y, r * 0.42, 0, Math.PI * 2);
-      ctx.fillStyle = c.pegInner;
+      ctx.arc(peg.x, peg.y, r * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glowing center core
+      ctx.beginPath();
+      ctx.arc(peg.x, peg.y, r * 0.34, 0, Math.PI * 2);
+      ctx.fillStyle = isHovered ? c.pegRune : "#ffbe55";
+      ctx.shadowColor = isHovered ? c.pegRune : "#ffaa33";
+      ctx.shadowBlur = isHovered ? 10 : 6;
       ctx.fill();
+      ctx.shadowBlur = 0;
 
       ctx.restore();
+
+      // Peg number & label badge
+      const label = (peg.id || `p${idx + 1}`).toUpperCase();
+      drawLabelBadge(ctx, label, peg.x, peg.y + r + 13, isHovered ? c.pegRune : null);
     });
   }
 
@@ -564,36 +606,38 @@ window.Renderer = (function () {
     const c = window.CONFIG.COLORS;
     const r = window.CONFIG.BOBBIN_RADIUS;
 
-    state.bobbins.forEach((bobbin) => {
+    state.bobbins.forEach((bobbin, idx) => {
       const ratio = bobbin.maxReserve > 0 ? Math.max(0, bobbin.reserve / bobbin.maxReserve) : 0;
-      const isSelected = state.input.selectedBobbinId === bobbin.id;
+      const isSelected = state.input && state.input.selectedBobbinId === bobbin.id;
+      const isHovered = state.input && state.input.hoveredBobbinId === bobbin.id;
       const hex = getThreadHex(bobbin.color);
 
       ctx.save();
       ctx.translate(bobbin.x, bobbin.y);
 
-      // Selection aura
-      if (isSelected) {
-        ctx.strokeStyle = c.pegRune;
-        ctx.lineWidth = 2.5;
-        ctx.shadowColor = c.pegRune;
-        ctx.shadowBlur = 12;
+      // Hover or selection aura
+      if (isSelected || isHovered) {
+        const ringColor = isSelected ? c.pegRune : "#ffd97d";
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = isSelected ? 2.8 : 2;
+        ctx.shadowColor = ringColor;
+        ctx.shadowBlur = isSelected ? 14 : 10;
         ctx.beginPath();
-        ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+        ctx.arc(0, 0, r + (isSelected ? 7 : 5), 0, Math.PI * 2);
         ctx.stroke();
         ctx.shadowBlur = 0;
       }
 
-      // Shadow
-      ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+      // Drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
       ctx.beginPath();
       ctx.arc(0, 5, r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Ornate brass spool flange
+      // Metallic brass spool flange
       const rimGrad = ctx.createRadialGradient(-6, -6, 3, 0, 0, r);
-      rimGrad.addColorStop(0, isSelected ? "#ffe8a3" : c.brassLight);
-      rimGrad.addColorStop(0.7, c.brassMid);
+      rimGrad.addColorStop(0, isSelected || isHovered ? "#fff0b5" : c.brassLight);
+      rimGrad.addColorStop(0.68, c.brassMid);
       rimGrad.addColorStop(1, c.brassDark);
       ctx.fillStyle = rimGrad;
       ctx.strokeStyle = "#2b1708";
@@ -603,33 +647,49 @@ window.Renderer = (function () {
       ctx.fill();
       ctx.stroke();
 
-      // Recessed thread track
-      ctx.strokeStyle = "rgba(25, 14, 6, 0.7)";
-      ctx.lineWidth = 7;
+      // Recessed thread groove tracks
+      ctx.strokeStyle = "rgba(25, 14, 6, 0.78)";
+      ctx.lineWidth = 7.5;
       ctx.beginPath();
       ctx.arc(0, 0, r - 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(226, 181, 108, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 9.5, 0, Math.PI * 2);
       ctx.stroke();
 
       // Glowing thread reserve arc
       ctx.strokeStyle = hex;
       ctx.shadowColor = hex;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 9;
       ctx.lineWidth = 5.5;
       ctx.beginPath();
       ctx.arc(0, 0, r - 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Center core
-      ctx.fillStyle = "#241308";
+      // Glowing amber resin center core
+      const coreGrad = ctx.createRadialGradient(-2, -2, 1, 0, 0, 7);
+      coreGrad.addColorStop(0, "#fff2bd");
+      coreGrad.addColorStop(0.55, hex);
+      coreGrad.addColorStop(1, "#4a2508");
+      ctx.fillStyle = coreGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = c.brassLight;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
       ctx.restore();
+
+      // Clear number & label badge for interactive bobbins
+      if (bobbin.id) {
+        const num = bobbin.id.toUpperCase();
+        const tag = `${num} • ${bobbin.color.toUpperCase()}`;
+        drawLabelBadge(ctx, tag, bobbin.x, bobbin.y - r - 12, isSelected ? c.pegRune : hex);
+      }
     });
   }
 

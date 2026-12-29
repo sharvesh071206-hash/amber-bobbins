@@ -41,6 +41,8 @@ window.createInitialState = function () {
       progress: 0, // 0..1
       targetSeams: 0,
       completedSeams: 0,
+      timeLimit: 90,
+      timeRemaining: 90,
     },
 
     // Pointer / drag interaction state
@@ -49,6 +51,7 @@ window.createInitialState = function () {
       pointerY: 0,
       isDown: false,
       selectedBobbinId: null,
+      hoveredBobbinId: null,
       hoveredPegId: null,
     },
   };

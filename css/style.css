@@ -269,6 +269,27 @@ body {
   color: var(--muted);
 }
 
+.stat-icon {
+  color: var(--amber-bright);
+  margin-right: 3px;
+}
+
+.stat.low-time .stat-value {
+  color: #ff6b4a;
+  text-shadow: 0 0 12px rgba(255, 107, 74, 0.85);
+  animation: pulseWarning 0.8s ease-in-out infinite alternate;
+}
+
+.stat.low-time .stat-label,
+.stat.low-time .stat-icon {
+  color: #ff8c69;
+}
+
+@keyframes pulseWarning {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.72; transform: scale(1.06); }
+}
+
 .stat-value {
   font-size: 1.05rem;
   font-weight: 700;

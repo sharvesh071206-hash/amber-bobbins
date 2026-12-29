@@ -7,8 +7,9 @@
 
   const hudLevel = document.getElementById("hud-level");
   const hudScore = document.getElementById("hud-score");
+  const hudTime = document.getElementById("hud-time");
+  const statTime = document.getElementById("stat-time");
   const hudSeams = document.getElementById("hud-seams");
-  const hudThread = document.getElementById("hud-thread");
 
   const previewCanvas = document.getElementById("patternPreviewCanvas");
   const previewCtx = previewCanvas ? previewCanvas.getContext("2d") : null;
@@ -127,8 +128,11 @@
     state.level.targetSeams = state.seamPatterns.length;
     state.level.completedSeams = 0;
     state.level.progress = 0;
+    state.level.timeLimit = def.timeLimit || 90;
+    state.level.timeRemaining = state.level.timeLimit;
 
     state.input.selectedBobbinId = null;
+    state.input.hoveredBobbinId = null;
     state.input.hoveredPegId = null;
     updateHUD();
   }
@@ -161,15 +165,30 @@
     });
   }
 
+  function formatTime(seconds) {
+    const clamped = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(clamped / 60);
+    const secs = clamped % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
   function updateHUD() {
     hudLevel.textContent = String(state.level.current);
     hudScore.textContent = String(state.score.current);
-    hudSeams.textContent = `${state.level.completedSeams} / ${state.level.targetSeams}`;
+    hudSeams.textContent = `${state.level.completedSeams} / ${state.level.targetSeams} Seams`;
+
+    if (hudTime) {
+      hudTime.textContent = formatTime(state.level.timeRemaining);
+    }
+    if (statTime) {
+      const isLow = state.mode === "playing" && state.level.timeRemaining <= 15;
+      statTime.classList.toggle("low-time", isLow);
+    }
+
     const threadPct =
       state.threadReserves.maxTotal > 0
         ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
         : 0;
-    hudThread.textContent = `${threadPct}%`;
     if (reserveTotalLabel) reserveTotalLabel.textContent = `${threadPct}%`;
     const activeLevel = window.LEVELS[state.level.current - 1];
     if (previewLevelName && activeLevel) previewLevelName.textContent = activeLevel.name;
@@ -295,7 +314,9 @@
     const pos = getPointerPos(evt);
     state.input.pointerX = pos.x;
     state.input.pointerY = pos.y;
+    const bobbin = findBobbinAt(pos.x, pos.y);
     const peg = findPegAt(pos.x, pos.y);
+    state.input.hoveredBobbinId = bobbin ? bobbin.id : null;
     state.input.hoveredPegId = peg ? peg.id : null;
   });
 
@@ -360,6 +381,20 @@
     state.gears.forEach((gear) => {
       gear.angle += gear.speed * dt;
     });
+
+    if (state.mode === "playing") {
+      state.level.timeRemaining = Math.max(0, state.level.timeRemaining - dt);
+      if (hudTime) hudTime.textContent = formatTime(state.level.timeRemaining);
+      if (statTime) statTime.classList.toggle("low-time", state.level.timeRemaining <= 15);
+
+      if (state.level.timeRemaining <= 0) {
+        state.mode = "gameOver";
+        overlayTitle.textContent = "Time's Up!";
+        overlayText.textContent = "The cavern gears spun down before every seam was stitched.";
+        overlayBtn.textContent = "Retry Level";
+        showScreen(screenStatus);
+      }
+    }
   }
 
   function loop(timestamp) {
