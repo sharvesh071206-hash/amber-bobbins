@@ -7,8 +7,16 @@
 
   const hudLevel = document.getElementById("hud-level");
   const hudScore = document.getElementById("hud-score");
-  const hudProgress = document.getElementById("hud-progress");
+  const hudSeams = document.getElementById("hud-seams");
   const hudThread = document.getElementById("hud-thread");
+
+  const previewCanvas = document.getElementById("patternPreviewCanvas");
+  const previewCtx = previewCanvas ? previewCanvas.getContext("2d") : null;
+  const previewLevelName = document.getElementById("preview-level-name");
+  const reserveTotalLabel = document.getElementById("reserve-total-label");
+  const reserveList = document.getElementById("reserve-list");
+
+  const btnHelp = document.getElementById("btn-help");
 
   const overlay = document.getElementById("overlay");
   const screenTitle = document.getElementById("screen-title");
@@ -125,15 +133,48 @@
     updateHUD();
   }
 
+  function getThreadColorHex(color) {
+    const c = window.CONFIG.COLORS;
+    if (color === "copper") return c.threadCopper;
+    if (color === "teal") return c.threadTeal;
+    return c.threadGold;
+  }
+
+  function renderReserveBars() {
+    if (!reserveList) return;
+    reserveList.innerHTML = "";
+    Object.entries(state.threadReserves.byColor).forEach(([color, info]) => {
+      const pct = info.max > 0 ? Math.max(0, Math.round((info.remaining / info.max) * 100)) : 0;
+      const hex = getThreadColorHex(color);
+      const item = document.createElement("div");
+      item.className = "reserve-item";
+      item.innerHTML = `
+        <div class="reserve-row">
+          <span class="reserve-color-name" style="color:${hex}">${color}</span>
+          <span>${info.remaining} / ${info.max}</span>
+        </div>
+        <div class="reserve-track">
+          <div class="reserve-fill" style="width:${pct}%;background:${hex};box-shadow:0 0 8px ${hex}"></div>
+        </div>
+      `;
+      reserveList.appendChild(item);
+    });
+  }
+
   function updateHUD() {
     hudLevel.textContent = String(state.level.current);
     hudScore.textContent = String(state.score.current);
-    hudProgress.textContent = `${Math.round(state.level.progress * 100)}%`;
+    hudSeams.textContent = `${state.level.completedSeams} / ${state.level.targetSeams}`;
     const threadPct =
       state.threadReserves.maxTotal > 0
         ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
         : 0;
     hudThread.textContent = `${threadPct}%`;
+    if (reserveTotalLabel) reserveTotalLabel.textContent = `${threadPct}%`;
+    const activeLevel = window.LEVELS[state.level.current - 1];
+    if (previewLevelName && activeLevel) previewLevelName.textContent = activeLevel.name;
+    renderReserveBars();
+    window.Renderer.renderPatternPreview(previewCtx, state);
   }
 
   function startGame() {
@@ -275,7 +316,14 @@
   });
 
   btnControls.addEventListener("click", () => showScreen(screenControls));
-  btnControlsBack.addEventListener("click", () => showScreen(screenTitle));
+  btnControlsBack.addEventListener("click", () => {
+    if (state.mode === "playing") hideOverlay();
+    else showScreen(screenTitle);
+  });
+
+  if (btnHelp) {
+    btnHelp.addEventListener("click", () => showScreen(screenControls));
+  }
 
   btnLevels.addEventListener("click", () => {
     renderLevelGrid();

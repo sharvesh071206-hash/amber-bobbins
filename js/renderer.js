@@ -535,5 +535,57 @@ window.Renderer = (function () {
     drawBobbins(ctx, state);
   }
 
-  return { render };
+  function renderPatternPreview(previewCtx, state) {
+    if (!previewCtx) return;
+    const w = previewCtx.canvas.width;
+    const h = previewCtx.canvas.height;
+    const scaleX = (w - 28) / window.CONFIG.CANVAS_WIDTH;
+    const scaleY = (h - 24) / window.CONFIG.CANVAS_HEIGHT;
+
+    previewCtx.clearRect(0, 0, w, h);
+    previewCtx.fillStyle = "#191008";
+    previewCtx.fillRect(0, 0, w, h);
+
+    const toPreview = (peg) => ({
+      x: 14 + peg.x * scaleX,
+      y: 12 + peg.y * scaleY,
+    });
+
+    // Draw seams
+    state.seamPatterns.forEach((seam) => {
+      const fromPeg = findPeg(state, seam.fromPegId);
+      const toPeg = findPeg(state, seam.toPegId);
+      if (!fromPeg || !toPeg) return;
+      const a = toPreview(fromPeg);
+      const b = toPreview(toPeg);
+      const hex = getThreadHex(seam.color);
+
+      previewCtx.save();
+      previewCtx.strokeStyle = hex;
+      previewCtx.lineWidth = seam.completed ? 3.5 : 2;
+      if (!seam.completed) {
+        previewCtx.globalAlpha = 0.5;
+        previewCtx.setLineDash([4, 4]);
+      } else {
+        previewCtx.shadowColor = hex;
+        previewCtx.shadowBlur = 6;
+      }
+      previewCtx.beginPath();
+      previewCtx.moveTo(a.x, a.y);
+      previewCtx.lineTo(b.x, b.y);
+      previewCtx.stroke();
+      previewCtx.restore();
+    });
+
+    // Draw mini pegs
+    state.pegs.forEach((peg) => {
+      const p = toPreview(peg);
+      previewCtx.fillStyle = "#e8be74";
+      previewCtx.beginPath();
+      previewCtx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+      previewCtx.fill();
+    });
+  }
+
+  return { render, renderPatternPreview };
 })();
