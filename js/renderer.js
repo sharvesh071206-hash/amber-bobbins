@@ -870,10 +870,51 @@ window.Renderer = (function () {
     ctx.restore();
   }
 
+  function drawPuzzleRings(ctx, state) {
+    const activeLevel = window.LEVELS[state.level.current - 1];
+    if (!activeLevel || !activeLevel.rings) return;
+    activeLevel.rings.forEach((ring) => {
+      const hex = getThreadHex(ring.color);
+      ctx.save();
+      ctx.translate(ring.x, ring.y);
+
+      // Soft colored ring aura
+      const aura = ctx.createRadialGradient(0, 0, ring.radius * 0.65, 0, 0, ring.radius + 18);
+      aura.addColorStop(0, "rgba(0,0,0,0)");
+      aura.addColorStop(0.75, `${hex}22`);
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius + 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Engraved outer & inner ring tracks
+      ctx.strokeStyle = hex;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 7]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 0.22;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, ring.radius - 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Ring identity label at the bottom
+      drawLabelBadge(ctx, ring.label.toUpperCase(), ring.x, ring.y + ring.radius + 14, hex);
+    });
+  }
+
   function render(ctx, state) {
     const { CANVAS_WIDTH, CANVAS_HEIGHT } = window.CONFIG;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     drawCavernBoard(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, state.elapsed);
+    drawPuzzleRings(ctx, state);
     drawResinHazards(ctx, state);
     drawGears(ctx, state);
     if (state.mode === "title") {
