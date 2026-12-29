@@ -464,14 +464,72 @@ window.Renderer = (function () {
     });
   }
 
+  function drawTitleShowcase(ctx, state) {
+    const t = state.elapsed;
+    const width = window.CONFIG.CANVAS_WIDTH;
+    const height = window.CONFIG.CANVAS_HEIGHT;
+
+    // Sweeping glowing amber & turquoise threads across the cavern backdrop
+    const leftX = 130 + Math.sin(t * 0.9) * 18;
+    const leftY = height * 0.5 + Math.cos(t * 1.1) * 32;
+    const rightX = width - 130 + Math.cos(t * 0.8) * 18;
+    const rightY = height * 0.5 + Math.sin(t * 1.0) * 32;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = window.CONFIG.COLORS.threadGold;
+    ctx.shadowColor = window.CONFIG.COLORS.threadGold;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.moveTo(leftX, leftY);
+    ctx.bezierCurveTo(
+      width * 0.35,
+      height * 0.22 + Math.sin(t * 1.3) * 28,
+      width * 0.65,
+      height * 0.78 - Math.sin(t * 1.3) * 28,
+      rightX,
+      rightY
+    );
+    ctx.stroke();
+
+    ctx.strokeStyle = window.CONFIG.COLORS.threadTeal;
+    ctx.shadowColor = window.CONFIG.COLORS.threadTeal;
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(leftX, leftY);
+    ctx.bezierCurveTo(
+      width * 0.38,
+      height * 0.75 + Math.cos(t * 1.2) * 22,
+      width * 0.62,
+      height * 0.25 - Math.cos(t * 1.2) * 22,
+      rightX,
+      rightY
+    );
+    ctx.stroke();
+    ctx.restore();
+
+    // Two floating animated amber bobbins flanking the title card
+    const showcaseBobbins = [
+      { x: leftX, y: leftY, color: "gold", reserve: 0.88, maxReserve: 1 },
+      { x: rightX, y: rightY, color: "teal", reserve: 0.76, maxReserve: 1 },
+    ];
+    drawBobbins(ctx, { bobbins: showcaseBobbins, input: { selectedBobbinId: null } });
+  }
+
   function render(ctx, state) {
     const { CANVAS_WIDTH, CANVAS_HEIGHT } = window.CONFIG;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     drawCavernBoard(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, state.elapsed);
     drawResinHazards(ctx, state);
+    drawGears(ctx, state);
+    if (state.mode === "title") {
+      drawTitleShowcase(ctx, state);
+      return;
+    }
     drawSeamPatterns(ctx, state);
     drawActiveThreads(ctx, state);
-    drawGears(ctx, state);
     drawDragPreview(ctx, state);
     drawPegs(ctx, state);
     drawBobbins(ctx, state);

@@ -214,16 +214,116 @@ canvas {
 }
 
 .overlay-card {
-  max-width: 440px;
+  max-width: 460px;
+  width: 90%;
   text-align: center;
-  padding: 30px 34px;
-  background: linear-gradient(180deg, #432a17 0%, #24150c 100%);
+  padding: 28px 32px;
+  background: linear-gradient(180deg, rgba(67, 42, 23, 0.94) 0%, rgba(32, 19, 11, 0.96) 100%);
   border: 1px solid var(--brass-light);
   border-radius: 16px;
   box-shadow:
     inset 0 1px 0 rgba(255, 226, 150, 0.35),
-    0 20px 50px rgba(0, 0, 0, 0.7),
-    0 0 32px rgba(245, 166, 35, 0.18);
+    0 20px 50px rgba(0, 0, 0, 0.72),
+    0 0 36px rgba(245, 166, 35, 0.2);
+}
+
+.overlay-card.hidden {
+  display: none;
+}
+
+.title-card h2 {
+  font-size: 2.15rem;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 240px;
+  margin: 0 auto;
+}
+
+.controls-list {
+  list-style: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 0.88rem;
+  color: var(--cream);
+  line-height: 1.4;
+}
+
+.key-badge {
+  display: inline-block;
+  min-width: 96px;
+  text-align: center;
+  padding: 2px 8px;
+  margin-right: 8px;
+  border-radius: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--amber-bright);
+  background: rgba(18, 11, 7, 0.75);
+  border: 1px solid var(--brass-mid);
+}
+
+.level-sub {
+  margin-bottom: 16px;
+  font-size: 0.86rem;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.level-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--brass-light);
+  background: linear-gradient(180deg, rgba(84, 52, 27, 0.92), rgba(45, 27, 14, 0.95));
+  color: var(--cream);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.level-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--turquoise);
+  box-shadow: 0 0 14px rgba(79, 209, 197, 0.28);
+}
+
+.level-tile:disabled {
+  opacity: 0.55;
+  border-color: var(--brass-dark);
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+}
+
+.level-num {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 1.05rem;
+  color: var(--amber-bright);
+}
+
+.level-name {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.level-state {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--turquoise);
 }
 
 .overlay-crest {

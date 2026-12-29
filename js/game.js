@@ -1,5 +1,7 @@
-// Main game loop, level loading, input handling, and HUD updates for Amber Bobbins
+// Main game loop, menu screens, level unlocking, stitching logic, and HUD updates
 (function () {
+  const UNLOCK_KEY = "amberBobbinsUnlockedLevel";
+
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
@@ -9,14 +11,84 @@
   const hudThread = document.getElementById("hud-thread");
 
   const overlay = document.getElementById("overlay");
+  const screenTitle = document.getElementById("screen-title");
+  const screenControls = document.getElementById("screen-controls");
+  const screenLevels = document.getElementById("screen-levels");
+  const screenStatus = document.getElementById("screen-status");
+
   const overlayTitle = document.getElementById("overlay-title");
   const overlayText = document.getElementById("overlay-text");
   const overlayBtn = document.getElementById("overlay-btn");
+  const overlayMenuBtn = document.getElementById("overlay-menu-btn");
+
+  const btnPlay = document.getElementById("btn-play");
+  const btnControls = document.getElementById("btn-controls");
+  const btnControlsBack = document.getElementById("btn-controls-back");
+  const btnLevels = document.getElementById("btn-levels");
+  const btnLevelsBack = document.getElementById("btn-levels-back");
+  const levelGrid = document.getElementById("level-grid");
+
   const btnPause = document.getElementById("btn-pause");
   const btnReset = document.getElementById("btn-reset");
 
   let state = window.createInitialState();
   let lastTime = 0;
+
+  function getUnlockedLevel() {
+    try {
+      const saved = parseInt(localStorage.getItem(UNLOCK_KEY), 10);
+      return Number.isFinite(saved) && saved >= 1 ? saved : 1;
+    } catch {
+      return 1;
+    }
+  }
+
+  function unlockLevel(levelNum) {
+    const current = getUnlockedLevel();
+    if (levelNum > current) {
+      try {
+        localStorage.setItem(UNLOCK_KEY, String(levelNum));
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+    }
+  }
+
+  function showScreen(activeEl) {
+    overlay.classList.remove("hidden");
+    [screenTitle, screenControls, screenLevels, screenStatus].forEach((el) => {
+      if (el === activeEl) el.classList.remove("hidden");
+      else el.classList.add("hidden");
+    });
+  }
+
+  function hideOverlay() {
+    overlay.classList.add("hidden");
+  }
+
+  function renderLevelGrid() {
+    const unlocked = getUnlockedLevel();
+    levelGrid.innerHTML = "";
+    window.LEVELS.forEach((lvl, idx) => {
+      const isUnlocked = lvl.id <= unlocked;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-tile";
+      btn.disabled = !isUnlocked;
+      btn.innerHTML = `
+        <span class="level-num">Level ${lvl.id}</span>
+        <span class="level-name">${lvl.name}</span>
+        <span class="level-state">${isUnlocked ? "Unlocked" : "Locked"}</span>
+      `;
+      if (isUnlocked) {
+        btn.addEventListener("click", () => {
+          loadLevel(idx);
+          startGame();
+        });
+      }
+      levelGrid.appendChild(btn);
+    });
+  }
 
   function loadLevel(levelIndex) {
     const def = window.LEVELS[levelIndex];
@@ -64,28 +136,26 @@
     hudThread.textContent = `${threadPct}%`;
   }
 
-  function showOverlay(title, text, buttonLabel) {
-    overlayTitle.textContent = title;
-    overlayText.textContent = text;
-    overlayBtn.textContent = buttonLabel;
-    overlay.classList.remove("hidden");
-  }
-
-  function hideOverlay() {
-    overlay.classList.add("hidden");
-  }
-
   function startGame() {
     state.mode = "playing";
     btnPause.textContent = "Pause";
     hideOverlay();
   }
 
+  function returnToTitle() {
+    state.mode = "title";
+    btnPause.textContent = "Pause";
+    showScreen(screenTitle);
+  }
+
   function togglePause() {
     if (state.mode === "playing") {
       state.mode = "paused";
       btnPause.textContent = "Resume";
-      showOverlay("Paused", "Take a breather — your bobbins are waiting.", "Resume");
+      overlayTitle.textContent = "Paused";
+      overlayText.textContent = "Take a breather — your bobbins are waiting.";
+      overlayBtn.textContent = "Resume";
+      showScreen(screenStatus);
     } else if (state.mode === "paused") {
       startGame();
     }
@@ -102,13 +172,71 @@
   }
 
   function findBobbinAt(x, y) {
-    const r = window.CONFIG.BOBBIN_RADIUS + 6;
+    const r = window.CONFIG.BOBBIN_RADIUS + 8;
     return state.bobbins.find((b) => Math.hypot(b.x - x, b.y - y) <= r) || null;
   }
 
   function findPegAt(x, y) {
-    const r = window.CONFIG.PEG_RADIUS + 10;
+    const r = window.CONFIG.PEG_RADIUS + 14;
     return state.pegs.find((p) => Math.hypot(p.x - x, p.y - y) <= r) || null;
+  }
+
+  function tryCompleteSeam(bobbin, targetPeg) {
+    if (!bobbin || !targetPeg || bobbin.attachedPegId === targetPeg.id) return;
+
+    const seam = state.seamPatterns.find(
+      (s) =>
+        !s.completed &&
+        s.color === bobbin.color &&
+        ((s.fromPegId === bobbin.attachedPegId && s.toPegId === targetPeg.id) ||
+          (s.toPegId === bobbin.attachedPegId && s.fromPegId === targetPeg.id))
+    );
+
+    if (!seam) return;
+
+    const fromPeg = state.pegs.find((p) => p.id === bobbin.attachedPegId);
+    const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
+    const cost = Math.min(bobbin.reserve, Math.max(40, Math.round(dist * 0.5)));
+
+    seam.completed = true;
+    bobbin.reserve = Math.max(0, bobbin.reserve - cost);
+    bobbin.attachedPegId = targetPeg.id;
+    bobbin.x = targetPeg.x;
+    bobbin.y = targetPeg.y;
+
+    state.threadReserves.total = Math.max(0, state.threadReserves.total - cost);
+    if (state.threadReserves.byColor[bobbin.color]) {
+      state.threadReserves.byColor[bobbin.color].remaining = bobbin.reserve;
+    }
+    state.threadReserves.activeThreads.push({
+      fromPegId: seam.fromPegId,
+      toPegId: seam.toPegId,
+      color: seam.color,
+      bobbinId: bobbin.id,
+    });
+
+    state.score.current += 100;
+    if (state.score.current > state.score.high) state.score.high = state.score.current;
+
+    const completed = state.seamPatterns.filter((s) => s.completed).length;
+    state.level.completedSeams = completed;
+    state.level.progress = state.level.targetSeams > 0 ? completed / state.level.targetSeams : 0;
+    updateHUD();
+
+    if (completed === state.level.targetSeams) {
+      state.mode = "levelComplete";
+      if (state.level.current < window.LEVELS.length) {
+        unlockLevel(state.level.current + 1);
+        overlayTitle.textContent = `Level ${state.level.current} Complete!`;
+        overlayText.textContent = `Level ${state.level.current + 1} is now unlocked in the cavern.`;
+        overlayBtn.textContent = "Next Level";
+      } else {
+        overlayTitle.textContent = "Cavern Restored!";
+        overlayText.textContent = "You stitched every seam across all available levels.";
+        overlayBtn.textContent = "Play Again";
+      }
+      showScreen(screenStatus);
+    }
   }
 
   canvas.addEventListener("pointerdown", (evt) => {
@@ -119,9 +247,7 @@
     state.input.isDown = true;
 
     const bobbin = findBobbinAt(pos.x, pos.y);
-    if (bobbin) {
-      state.input.selectedBobbinId = bobbin.id;
-    }
+    if (bobbin) state.input.selectedBobbinId = bobbin.id;
   });
 
   canvas.addEventListener("pointermove", (evt) => {
@@ -133,18 +259,44 @@
   });
 
   window.addEventListener("pointerup", () => {
+    if (state.mode === "playing" && state.input.selectedBobbinId && state.input.hoveredPegId) {
+      const bobbin = state.bobbins.find((b) => b.id === state.input.selectedBobbinId);
+      const peg = state.pegs.find((p) => p.id === state.input.hoveredPegId);
+      tryCompleteSeam(bobbin, peg);
+    }
     state.input.isDown = false;
     state.input.selectedBobbinId = null;
   });
 
+  // Menu navigation listeners
+  btnPlay.addEventListener("click", () => {
+    loadLevel(0);
+    startGame();
+  });
+
+  btnControls.addEventListener("click", () => showScreen(screenControls));
+  btnControlsBack.addEventListener("click", () => showScreen(screenTitle));
+
+  btnLevels.addEventListener("click", () => {
+    renderLevelGrid();
+    showScreen(screenLevels);
+  });
+  btnLevelsBack.addEventListener("click", () => showScreen(screenTitle));
+
   overlayBtn.addEventListener("click", () => {
-    if (state.mode === "title" || state.mode === "paused") {
+    if (state.mode === "paused") {
       startGame();
-    } else if (state.mode === "gameOver" || state.mode === "levelComplete") {
+    } else if (state.mode === "levelComplete") {
+      const nextIdx = state.level.current < window.LEVELS.length ? state.level.current : 0;
+      loadLevel(nextIdx);
+      startGame();
+    } else {
       loadLevel(0);
       startGame();
     }
   });
+
+  overlayMenuBtn.addEventListener("click", returnToTitle);
 
   btnPause.addEventListener("click", togglePause);
   btnReset.addEventListener("click", () => {
@@ -153,22 +305,13 @@
   });
 
   function update(dt) {
-    if (state.mode !== "playing") return;
+    // Animate cavern backdrop continuously on title & active play
+    if (state.mode === "paused") return;
 
     state.elapsed += dt;
-
-    // Rotate gears
     state.gears.forEach((gear) => {
       gear.angle += gear.speed * dt;
     });
-
-    // Update level progress from completed seam patterns
-    const completed = state.seamPatterns.filter((s) => s.completed).length;
-    state.level.completedSeams = completed;
-    state.level.progress =
-      state.level.targetSeams > 0 ? completed / state.level.targetSeams : 0;
-
-    updateHUD();
   }
 
   function loop(timestamp) {
@@ -182,8 +325,8 @@
     requestAnimationFrame(loop);
   }
 
-  // Initialize
+  // Initialize on Title screen
   loadLevel(0);
-  window.Renderer.render(ctx, state);
+  showScreen(screenTitle);
   requestAnimationFrame(loop);
 })();
