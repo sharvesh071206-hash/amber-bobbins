@@ -150,16 +150,19 @@
     reserveList.innerHTML = "";
     Object.entries(state.threadReserves.byColor).forEach(([color, info]) => {
       const pct = info.max > 0 ? Math.max(0, Math.round((info.remaining / info.max) * 100)) : 0;
+      const isLow = pct <= 30;
       const hex = getThreadColorHex(color);
       const item = document.createElement("div");
-      item.className = "reserve-item";
+      item.className = isLow ? "reserve-item low-thread" : "reserve-item";
       item.innerHTML = `
         <div class="reserve-row">
-          <span class="reserve-color-name" style="color:${hex}">${color}</span>
-          <span>${info.remaining} / ${info.max}</span>
+          <span class="reserve-color-name" style="color:${isLow ? "#ff8c69" : hex}">
+            ${color}${isLow ? '<span class="reserve-low-badge">Low</span>' : ""}
+          </span>
+          <span>${info.remaining} / ${info.max} (${pct}%)</span>
         </div>
         <div class="reserve-track">
-          <div class="reserve-fill" style="width:${pct}%;background:${hex};box-shadow:0 0 8px ${hex}"></div>
+          <div class="reserve-fill" style="width:${pct}%;background-color:${hex};box-shadow:0 0 8px ${hex}"></div>
         </div>
       `;
       reserveList.appendChild(item);
@@ -211,7 +214,10 @@
       state.threadReserves.maxTotal > 0
         ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
         : 0;
-    if (reserveTotalLabel) reserveTotalLabel.textContent = `${threadPct}%`;
+    if (reserveTotalLabel) {
+      reserveTotalLabel.textContent = `${threadPct}%`;
+      reserveTotalLabel.classList.toggle("low", threadPct <= 30);
+    }
     const activeLevel = window.LEVELS[state.level.current - 1];
     if (previewLevelName && activeLevel) previewLevelName.textContent = activeLevel.name;
     renderSeamChecklist();
@@ -320,7 +326,24 @@
 
     const seam = nextSeam;
     const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
-    const cost = Math.min(bobbin.reserve, Math.max(40, Math.round(dist * 0.5)));
+    const cost = Math.max(40, Math.round(dist * 0.5));
+
+    if (bobbin.reserve < cost) {
+      if (fromPeg) {
+        state.feedback.errorLine = {
+          x1: fromPeg.x,
+          y1: fromPeg.y,
+          x2: targetPeg.x,
+          y2: targetPeg.y,
+          timer: 0.55,
+        };
+      }
+      showFeedback(
+        `Low ${bobbin.color.toUpperCase()} thread! Need ${cost}, have ${bobbin.reserve}`,
+        "error"
+      );
+      return;
+    }
 
     seam.completed = true;
     bobbin.reserve = Math.max(0, bobbin.reserve - cost);
