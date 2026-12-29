@@ -74,10 +74,13 @@
             <div class="overlay-crest" aria-hidden="true">⚙</div>
             <h2>Controls</h2>
             <ul class="controls-list">
-              <li><span class="key-badge">Click &amp; Drag</span> Pick up a bobbin and pull thread toward a peg.</li>
-              <li><span class="key-badge">Release</span> Anchor the bobbin onto a matching target peg to stitch a seam.</li>
-              <li><span class="key-badge">Pause</span> Freeze the cavern gears and take a breather.</li>
-              <li><span class="key-badge">Restart</span> Restore the current level's thread reserves and seams.</li>
+              <li><span class="key-badge">Click / Drag</span> Select a bobbin or peg, or drag directly to stitch.</li>
+              <li><span class="key-badge">1 – 9</span> Select peg P1–P9 (selects its bobbin if one is parked there).</li>
+              <li><span class="key-badge">B / Tab</span> Cycle between active bobbins.</li>
+              <li><span class="key-badge">Space</span> Confirm action (stitch selected bobbin to target peg).</li>
+              <li><span class="key-badge">Z</span> Unwind (undo) the latest connection &amp; refund thread.</li>
+              <li><span class="key-badge">H</span> Toggle this Help panel.</li>
+              <li><span class="key-badge">R</span> Instant restart of the current level.</li>
             </ul>
             <button id="btn-controls-back" type="button" class="secondary">Back</button>
           </div>
@@ -126,6 +129,17 @@
         </section>
       </aside>
     </div>
+
+    <!-- Compact Keyboard Shortcuts Legend -->
+    <footer class="shortcut-bar" aria-label="Controls">
+      <span><kbd>Click / Drag</kbd> Stitch</span>
+      <span><kbd>1–9</kbd> Pegs</span>
+      <span><kbd>B</kbd> Bobbin</span>
+      <span><kbd>Space</kbd> Confirm</span>
+      <span><kbd>Z</kbd> Unwind</span>
+      <span><kbd>H</kbd> Help</span>
+      <span><kbd>R</kbd> Restart</span>
+    </footer>
   </div>
 
   <script src="js/config.js"></script>

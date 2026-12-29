@@ -263,6 +263,33 @@ body {
   transition: width 0.25s ease;
 }
 
+.shortcut-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 7px 14px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  background: linear-gradient(180deg, rgba(46, 28, 16, 0.9), rgba(26, 15, 9, 0.94));
+  border: 1px solid var(--brass-dark);
+  border-radius: 10px;
+}
+
+.shortcut-bar kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border-radius: 4px;
+  font-family: "Inter", sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--amber-bright);
+  background: rgba(14, 8, 4, 0.85);
+  border: 1px solid var(--brass-mid);
+}
+
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: 1fr;

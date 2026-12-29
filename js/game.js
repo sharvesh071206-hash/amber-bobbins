@@ -277,7 +277,8 @@
 
     if (!seam) return;
 
-    const fromPeg = state.pegs.find((p) => p.id === bobbin.attachedPegId);
+    const prevPegId = bobbin.attachedPegId;
+    const fromPeg = state.pegs.find((p) => p.id === prevPegId);
     const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
     const cost = Math.min(bobbin.reserve, Math.max(40, Math.round(dist * 0.5)));
 
@@ -292,10 +293,12 @@
       state.threadReserves.byColor[bobbin.color].remaining = bobbin.reserve;
     }
     state.threadReserves.activeThreads.push({
-      fromPegId: seam.fromPegId,
-      toPegId: seam.toPegId,
+      seamId: seam.id,
+      fromPegId: prevPegId,
+      toPegId: targetPeg.id,
       color: seam.color,
       bobbinId: bobbin.id,
+      cost,
     });
 
     state.score.current += 100;
@@ -361,6 +364,110 @@
     }
     state.input.isDown = false;
     state.input.selectedBobbinId = null;
+  });
+
+  function unwindLatestConnection() {
+    if (state.mode !== "playing") return;
+    const latest = state.threadReserves.activeThreads.pop();
+    if (!latest) return;
+
+    const seam = state.seamPatterns.find((s) => s.id === latest.seamId);
+    if (seam) seam.completed = false;
+
+    const bobbin = state.bobbins.find((b) => b.id === latest.bobbinId);
+    const prevPeg = state.pegs.find((p) => p.id === latest.fromPegId);
+    if (bobbin && prevPeg) {
+      bobbin.attachedPegId = prevPeg.id;
+      bobbin.x = prevPeg.x;
+      bobbin.y = prevPeg.y;
+      bobbin.reserve = Math.min(bobbin.maxReserve, bobbin.reserve + (latest.cost || 0));
+      if (state.threadReserves.byColor[bobbin.color]) {
+        state.threadReserves.byColor[bobbin.color].remaining = bobbin.reserve;
+      }
+    }
+
+    state.threadReserves.total = Math.min(
+      state.threadReserves.maxTotal,
+      state.threadReserves.total + (latest.cost || 0)
+    );
+    state.score.current = Math.max(0, state.score.current - 100);
+
+    const completed = state.seamPatterns.filter((s) => s.completed).length;
+    state.level.completedSeams = completed;
+    state.level.progress = state.level.targetSeams > 0 ? completed / state.level.targetSeams : 0;
+    updateHUD();
+  }
+
+  function confirmKeyboardAction() {
+    if (state.mode !== "playing") return;
+    const bobbin = state.bobbins.find((b) => b.id === state.input.selectedBobbinId) || state.bobbins[0];
+    const peg = state.pegs.find((p) => p.id === state.input.hoveredPegId);
+    if (bobbin && peg) {
+      tryCompleteSeam(bobbin, peg);
+    }
+  }
+
+  window.addEventListener("keydown", (evt) => {
+    const key = evt.key.toLowerCase();
+
+    if (key === "h") {
+      evt.preventDefault();
+      if (!overlay.classList.contains("hidden") && !screenControls.classList.contains("hidden")) {
+        if (state.mode === "playing") hideOverlay();
+        else showScreen(screenTitle);
+      } else {
+        showScreen(screenControls);
+      }
+      return;
+    }
+
+    if (key === "r") {
+      evt.preventDefault();
+      loadLevel(state.level.current - 1);
+      startGame();
+      return;
+    }
+
+    if (key === "z") {
+      evt.preventDefault();
+      unwindLatestConnection();
+      return;
+    }
+
+    if (state.mode !== "playing") {
+      if (key === " " && state.mode === "title") {
+        evt.preventDefault();
+        loadLevel(0);
+        startGame();
+      }
+      return;
+    }
+
+    if (key === "b" || key === "tab") {
+      evt.preventDefault();
+      if (state.bobbins.length === 0) return;
+      const idx = state.bobbins.findIndex((b) => b.id === state.input.selectedBobbinId);
+      const next = state.bobbins[(idx + 1) % state.bobbins.length];
+      state.input.selectedBobbinId = next.id;
+      return;
+    }
+
+    if (key >= "1" && key <= "9") {
+      const pegIndex = parseInt(key, 10) - 1;
+      const peg = state.pegs[pegIndex];
+      if (!peg) return;
+      state.input.hoveredPegId = peg.id;
+      const parkedBobbin = state.bobbins.find((b) => b.attachedPegId === peg.id);
+      if (parkedBobbin && !state.input.selectedBobbinId) {
+        state.input.selectedBobbinId = parkedBobbin.id;
+      }
+      return;
+    }
+
+    if (key === " ") {
+      evt.preventDefault();
+      confirmKeyboardAction();
+    }
   });
 
   // Menu navigation listeners
