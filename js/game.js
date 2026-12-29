@@ -334,6 +334,18 @@
     state.feedback.timer = 1.6;
   }
 
+  function spawnPulse(x, y, color, maxR) {
+    state.feedback.pulses.push({
+      x,
+      y,
+      r: 8,
+      maxR: maxR || 64,
+      color,
+      life: 0.6,
+      maxLife: 0.6,
+    });
+  }
+
   function spawnSparks(x, y, color, count) {
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
@@ -460,7 +472,8 @@
     state.score.current += points;
     if (state.score.current > state.score.high) state.score.high = state.score.current;
 
-    spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 14);
+    spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 16);
+    spawnPulse(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 68);
     const streakLabel = state.score.combo > 1 ? ` (x${state.score.combo} streak)` : "";
     showFeedback(`✓ Seam ${nextIdx + 1} connected! +${points}${streakLabel}`, "success");
     if (targetPeg.id === "p2") advanceTutorial(3);
@@ -742,6 +755,8 @@
           if (h.phaseTimer <= 0) {
             h.phase = "hardened";
             h.phaseTimer = 4.2;
+            spawnSparks(h.x, h.y, "#ffcb6b", 10);
+            spawnPulse(h.x, h.y, "#f5a623", h.radius + 32);
           }
         } else if (h.phase === "hardened" && h.phaseTimer <= 0) {
           h.phase = "idle";
@@ -772,6 +787,12 @@
       sp.life -= dt;
     });
     state.feedback.sparks = state.feedback.sparks.filter((sp) => sp.life > 0);
+    state.feedback.pulses.forEach((p) => {
+      p.life -= dt;
+      const t = 1 - Math.max(0, p.life / p.maxLife);
+      p.r = 8 + (p.maxR - 8) * t;
+    });
+    state.feedback.pulses = state.feedback.pulses.filter((p) => p.life > 0);
 
     if (state.mode === "playing") {
       state.level.timeRemaining = Math.max(0, state.level.timeRemaining - dt);

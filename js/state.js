@@ -62,6 +62,7 @@ window.createInitialState = function () {
       timer: 0,
       errorLine: null, // { x1, y1, x2, y2, timer }
       sparks: [], // { x, y, vx, vy, color, life, maxLife }
+      pulses: [], // { x, y, r, maxR, color, life, maxLife }
     },
 
     // Level 1 guided tutorial state

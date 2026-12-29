@@ -616,6 +616,21 @@ window.Renderer = (function () {
       ctx.restore();
     }
 
+    // Gentle expanding light pulses for completed seams & hardening resin
+    (fb.pulses || []).forEach((p) => {
+      const a = Math.max(0, p.life / p.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 3 * a + 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
     // Success spark burst
     fb.sparks.forEach((sp) => {
       const a = Math.max(0, sp.life / sp.maxLife);
