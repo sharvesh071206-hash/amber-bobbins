@@ -69,6 +69,7 @@
   const victoryScore = document.getElementById("victory-score");
   const victoryThread = document.getElementById("victory-thread");
   const overlayBtn = document.getElementById("overlay-btn");
+  const overlayRestartBtn = document.getElementById("overlay-restart-btn");
   const overlayMenuBtn = document.getElementById("overlay-menu-btn");
 
   const btnPlay = document.getElementById("btn-play");
@@ -430,7 +431,7 @@
     const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
     const cost = Math.max(40, Math.round(dist * 0.5));
 
-    if (bobbin.reserve < cost) {
+      if (bobbin.reserve < cost) {
       if (fromPeg) {
         state.feedback.errorLine = {
           x1: fromPeg.x,
@@ -440,10 +441,19 @@
           timer: 0.55,
         };
       }
-      showFeedback(
-        `Low ${bobbin.color.toUpperCase()} thread! Need ${cost}, have ${bobbin.reserve}`,
-        "error"
-      );
+      // Defeat when available thread cannot complete the remaining seam
+      state.mode = "gameOver";
+      const remainingPct =
+        state.threadReserves.maxTotal > 0
+          ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
+          : 0;
+      if (victoryStats) victoryStats.classList.remove("hidden");
+      if (victoryScore) victoryScore.textContent = String(state.score.current);
+      if (victoryThread) victoryThread.textContent = `${state.threadReserves.total} (${remainingPct}%)`;
+      overlayTitle.textContent = "Out of Thread!";
+      overlayText.textContent = `Available ${bobbin.color.toUpperCase()} thread (${bobbin.reserve}) cannot complete Seam ${nextIdx + 1} (needs ${cost}).`;
+      overlayBtn.textContent = "Restart Level";
+      showScreen(screenStatus);
       return;
     }
 
@@ -713,6 +723,12 @@
   });
 
   overlayMenuBtn.addEventListener("click", returnToTitle);
+  if (overlayRestartBtn) {
+    overlayRestartBtn.addEventListener("click", () => {
+      loadLevel(state.level.current - 1);
+      startGame();
+    });
+  }
 
   btnPause.addEventListener("click", togglePause);
   btnReset.addEventListener("click", () => {
