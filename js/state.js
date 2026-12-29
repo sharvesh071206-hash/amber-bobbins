@@ -1,0 +1,55 @@
+// Centralized game state for Amber Bobbins
+window.createInitialState = function () {
+  return {
+    mode: "title", // 'title' | 'playing' | 'paused' | 'levelComplete' | 'gameOver'
+    elapsed: 0,
+
+    // Interactive spools carrying thread
+    bobbins: [],
+
+    // Fixed anchor pegs on the sewing board
+    pegs: [],
+
+    // Available thread supply per color and overall
+    threadReserves: {
+      total: 0,
+      maxTotal: 0,
+      byColor: {}, // e.g. { gold: { remaining, max } }
+      activeThreads: [], // stitched segments: { fromPegId, toPegId, color, bobbinId }
+    },
+
+    // Target seam patterns the player needs to complete
+    seamPatterns: [], // e.g. { id, fromPegId, toPegId, color, completed }
+
+    // Rotating gear mechanisms/obstacles
+    gears: [], // e.g. { id, x, y, radius, teeth, angle, speed }
+
+    // Sticky amber resin hazards
+    resinHazards: [], // e.g. { id, x, y, radius, pulsePhase, active }
+
+    // Score & combo tracking
+    score: {
+      current: 0,
+      high: 0,
+      combo: 0,
+    },
+
+    // Level & completion progress
+    level: {
+      current: 1,
+      max: 1,
+      progress: 0, // 0..1
+      targetSeams: 0,
+      completedSeams: 0,
+    },
+
+    // Pointer / drag interaction state
+    input: {
+      pointerX: 0,
+      pointerY: 0,
+      isDown: false,
+      selectedBobbinId: null,
+      hoveredPegId: null,
+    },
+  };
+};

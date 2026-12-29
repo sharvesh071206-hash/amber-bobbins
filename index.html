@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amber Bobbins</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <h1>Amber Bobbins</h1>
+      </div>
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">Level</span>
+          <span id="hud-level" class="stat-value">1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Progress</span>
+          <span id="hud-progress" class="stat-value">0%</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Thread</span>
+          <span id="hud-thread" class="stat-value">100%</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="gameCanvas" width="960" height="580"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Amber Bobbins</h2>
+          <p id="overlay-text">Stitch the target seam patterns between pegs, dodge rotating gears, and avoid sticky resin hazards.</p>
+          <button id="overlay-btn" type="button">Start Game</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <span>Click and drag a bobbin toward a peg to preview a thread line.</span>
+      <div class="controls-actions">
+        <button id="btn-pause" type="button" class="secondary">Pause</button>
+        <button id="btn-reset" type="button" class="secondary">Reset Level</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
