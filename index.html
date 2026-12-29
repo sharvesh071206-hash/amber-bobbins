@@ -66,6 +66,11 @@
     <!-- Single-screen workspace: Cavern Canvas (center) + Side Panel (right) -->
     <div class="workspace">
       <main class="canvas-wrap">
+        <div id="tutorial-bar" class="tutorial-bar hidden" role="status" aria-live="polite">
+          <span id="tutorial-step-pill" class="tutorial-pill">Step 1/3</span>
+          <span id="tutorial-text" class="tutorial-text">Select the left peg (P1) — click it or press 1.</span>
+          <button id="btn-repeat-guide" type="button" class="secondary tutorial-btn">Repeat Guide</button>
+        </div>
         <span class="corner-rivet tl" aria-hidden="true"></span>
         <span class="corner-rivet tr" aria-hidden="true"></span>
         <span class="corner-rivet bl" aria-hidden="true"></span>

@@ -537,6 +537,52 @@ body {
   background: var(--rock-deep);
 }
 
+/* Level 1 Interactive Tutorial Guide Bar */
+.tutorial-bar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  max-width: calc(100% - 48px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(54, 32, 16, 0.94), rgba(26, 15, 8, 0.96));
+  border: 1px solid var(--amber-bright);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 14px rgba(245, 166, 35, 0.25);
+  font-size: 0.8rem;
+  color: var(--cream);
+  white-space: nowrap;
+}
+
+.tutorial-bar.hidden {
+  display: none;
+}
+
+.tutorial-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #211207;
+  background: var(--amber-bright);
+}
+
+.tutorial-text {
+  font-weight: 600;
+}
+
+.tutorial-btn {
+  padding: 3px 10px !important;
+  font-size: 0.72rem !important;
+  border-radius: 999px !important;
+}
+
 .corner-rivet {
   position: absolute;
   width: 10px;

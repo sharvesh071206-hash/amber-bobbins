@@ -847,6 +847,29 @@ window.Renderer = (function () {
     drawBobbins(ctx, { bobbins: showcaseBobbins, input: { selectedBobbinId: null } });
   }
 
+  function drawTutorialBeacon(ctx, state) {
+    if (!state.tutorial || !state.tutorial.active || state.level.current !== 1 || state.mode !== "playing") return;
+    const step = state.tutorial.step;
+    let target = null;
+    if (step === 0) target = state.pegs.find((p) => p.id === "p1");
+    else if (step === 1) target = state.bobbins.find((b) => b.id === "b1");
+    else if (step === 2) target = state.pegs.find((p) => p.id === "p2");
+    if (!target) return;
+
+    const pulse = 1 + Math.sin(state.elapsed * 5.2) * 0.14;
+    const baseR = step === 1 ? window.CONFIG.BOBBIN_RADIUS + 10 : window.CONFIG.PEG_RADIUS + 12;
+    ctx.save();
+    ctx.strokeStyle = "#ffd97d";
+    ctx.shadowColor = "#f5a623";
+    ctx.shadowBlur = 14;
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(target.x, target.y, baseR * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render(ctx, state) {
     const { CANVAS_WIDTH, CANVAS_HEIGHT } = window.CONFIG;
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -862,6 +885,7 @@ window.Renderer = (function () {
     drawDragPreview(ctx, state);
     drawPegs(ctx, state);
     drawBobbins(ctx, state);
+    drawTutorialBeacon(ctx, state);
     drawFeedback(ctx, state);
   }
 

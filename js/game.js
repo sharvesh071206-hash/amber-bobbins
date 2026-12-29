@@ -27,6 +27,36 @@
   const hudPct = document.getElementById("hud-pct");
   const hudThreadPct = document.getElementById("hud-thread-pct");
 
+  const tutorialBar = document.getElementById("tutorial-bar");
+  const tutorialStepPill = document.getElementById("tutorial-step-pill");
+  const tutorialText = document.getElementById("tutorial-text");
+  const btnRepeatGuide = document.getElementById("btn-repeat-guide");
+
+  const TUTORIAL_STEPS = [
+    { pill: "Step 1/3", text: "Select the left peg (P1) — click it or press 1." },
+    { pill: "Step 2/3", text: "Connect to the central bobbin (B1) — click it or press B." },
+    { pill: "Step 3/3", text: "Finish the seam at the right peg (P2) — drag B1 to P2 or press 2 + Space." },
+    { pill: "Done!", text: "Great work! Complete the return seam to unlock Level 2." },
+  ];
+
+  function updateTutorialBar() {
+    if (!tutorialBar) return;
+    const show = state.mode === "playing" && state.level.current === 1 && state.tutorial.active;
+    tutorialBar.classList.toggle("hidden", !show);
+    if (!show) return;
+    const info = TUTORIAL_STEPS[Math.min(state.tutorial.step, TUTORIAL_STEPS.length - 1)];
+    if (tutorialStepPill) tutorialStepPill.textContent = info.pill;
+    if (tutorialText) tutorialText.textContent = info.text;
+  }
+
+  function advanceTutorial(targetStep) {
+    if (state.level.current !== 1 || !state.tutorial.active) return;
+    if (state.tutorial.step === targetStep - 1) {
+      state.tutorial.step = targetStep;
+      updateTutorialBar();
+    }
+  }
+
   const overlay = document.getElementById("overlay");
   const screenTitle = document.getElementById("screen-title");
   const screenControls = document.getElementById("screen-controls");
@@ -142,7 +172,10 @@
     state.input.selectedBobbinId = null;
     state.input.hoveredBobbinId = null;
     state.input.hoveredPegId = null;
+    state.tutorial.active = def.id === 1;
+    state.tutorial.step = 0;
     updateHUD();
+    updateTutorialBar();
   }
 
   function getThreadColorHex(color) {
@@ -249,6 +282,7 @@
     state.mode = "playing";
     btnPause.textContent = "Pause";
     hideOverlay();
+    updateTutorialBar();
   }
 
   function returnToTitle() {
@@ -394,6 +428,7 @@
     spawnSparks(targetPeg.x, targetPeg.y, getThreadColorHex(seam.color), 14);
     const streakLabel = state.score.combo > 1 ? ` (x${state.score.combo} streak)` : "";
     showFeedback(`✓ Seam ${nextIdx + 1} connected! +${points}${streakLabel}`, "success");
+    if (targetPeg.id === "p2") advanceTutorial(3);
 
     const completed = state.seamPatterns.filter((s) => s.completed).length;
     state.level.completedSeams = completed;
@@ -424,7 +459,12 @@
     state.input.isDown = true;
 
     const bobbin = findBobbinAt(pos.x, pos.y);
-    if (bobbin) state.input.selectedBobbinId = bobbin.id;
+    const peg = findPegAt(pos.x, pos.y);
+    if (peg && peg.id === "p1") advanceTutorial(1);
+    if (bobbin) {
+      state.input.selectedBobbinId = bobbin.id;
+      if (bobbin.id === "b1") advanceTutorial(2);
+    }
   });
 
   canvas.addEventListener("pointermove", (evt) => {
@@ -572,6 +612,14 @@
     if (state.mode === "playing") hideOverlay();
     else showScreen(screenTitle);
   });
+
+    if (btnRepeatGuide) {
+      btnRepeatGuide.addEventListener("click", () => {
+        state.tutorial.active = true;
+        state.tutorial.step = 0;
+        updateTutorialBar();
+      });
+    }
 
   if (btnUnwind) {
     btnUnwind.addEventListener("click", unwindLatestConnection);
