@@ -350,6 +350,17 @@
     }
   }
 
+  function lineIntersectsCircle(x1, y1, x2, y2, cx, cy, r) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq === 0) return Math.hypot(cx - x1, cy - y1) <= r;
+    const t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+    const px = x1 + t * dx;
+    const py = y1 + t * dy;
+    return Math.hypot(cx - px, cy - py) <= r;
+  }
+
   function tryCompleteSeam(bobbin, targetPeg) {
     if (!bobbin || !targetPeg || bobbin.attachedPegId === targetPeg.id) return;
 
@@ -384,6 +395,26 @@
     }
 
     const seam = nextSeam;
+    // Block winding through any hardened temporary resin obstacle
+    if (fromPeg) {
+      const blocker = state.resinHazards.find(
+        (h) =>
+          h.phase === "hardened" &&
+          lineIntersectsCircle(fromPeg.x, fromPeg.y, targetPeg.x, targetPeg.y, h.x, h.y, h.radius)
+      );
+      if (blocker) {
+        state.feedback.errorLine = {
+          x1: fromPeg.x,
+          y1: fromPeg.y,
+          x2: targetPeg.x,
+          y2: targetPeg.y,
+          timer: 0.55,
+        };
+        showFeedback(`Blocked by hardened resin (${blocker.id.toUpperCase()})! Wait for it to clear.`, "error");
+        return;
+      }
+    }
+
     const dist = fromPeg ? Math.round(Math.hypot(targetPeg.x - fromPeg.x, targetPeg.y - fromPeg.y)) : 0;
     const cost = Math.max(40, Math.round(dist * 0.5));
 
@@ -690,6 +721,34 @@
         gear.impulse *= Math.pow(0.22, dt);
       }
     });
+
+    // Animate resin drip lifecycle (warning -> falling -> hardened -> idle)
+    if (state.mode === "playing") {
+      state.resinHazards.forEach((h, idx) => {
+        if (!h.phase) {
+          h.phase = "idle";
+          h.phaseTimer = 1.8 + idx * 1.4;
+        }
+        h.phaseTimer -= dt;
+        if (h.phase === "idle" && h.phaseTimer <= 0) {
+          h.phase = "warning";
+          h.phaseTimer = 1.6;
+        } else if (h.phase === "warning" && h.phaseTimer <= 0) {
+          h.phase = "falling";
+          h.phaseTimer = 0.65;
+          h.fallProgress = 0;
+        } else if (h.phase === "falling") {
+          h.fallProgress = Math.min(1, 1 - h.phaseTimer / 0.65);
+          if (h.phaseTimer <= 0) {
+            h.phase = "hardened";
+            h.phaseTimer = 4.2;
+          }
+        } else if (h.phase === "hardened" && h.phaseTimer <= 0) {
+          h.phase = "idle";
+          h.phaseTimer = 3.2;
+        }
+      });
+    }
 
     // Animate winding thread progress & feedback effects
     state.threadReserves.activeThreads.forEach((seg) => {

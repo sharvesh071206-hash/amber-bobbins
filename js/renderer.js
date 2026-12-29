@@ -311,26 +311,59 @@ window.Renderer = (function () {
     const c = window.CONFIG.COLORS;
     state.resinHazards.forEach((hazard) => {
       if (!hazard.active) return;
-      const pulse = 1 + Math.sin(state.elapsed * 2.1 + hazard.pulsePhase) * 0.05;
-      const r = hazard.radius * pulse;
+      const phase = hazard.phase || "hardened";
+      const r = hazard.radius;
+
+      // Idle or warning marked drop zone
+      if (phase === "idle" || phase === "warning" || phase === "falling") {
+        const isWarn = phase === "warning" || phase === "falling";
+        const pulse = isWarn ? 1 + Math.sin(state.elapsed * 10) * 0.1 : 1;
+        ctx.save();
+        ctx.strokeStyle = isWarn ? "#ff7b5c" : "rgba(255, 196, 102, 0.35)";
+        ctx.lineWidth = isWarn ? 2.4 : 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(hazard.x, hazard.y, r * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        if (phase === "warning") {
+          drawLabelBadge(ctx, `⚠ ${hazard.id.toUpperCase()} DRIP`, hazard.x, hazard.y, "#ff7b5c");
+        } else if (phase === "falling") {
+          const dropY = hazard.y * (hazard.fallProgress || 0);
+          ctx.save();
+          ctx.fillStyle = "#ffcb6b";
+          ctx.shadowColor = "#f5a623";
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.ellipse(hazard.x, dropY, 10, 15, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        return;
+      }
+
+      // Hardened temporary resin obstacle
+      const pulse = 1 + Math.sin(state.elapsed * 2.1 + hazard.pulsePhase) * 0.04;
+      const hr = r * pulse;
 
       // Ambient warm orange aura
-      const aura = ctx.createRadialGradient(hazard.x, hazard.y, r * 0.25, hazard.x, hazard.y, r * 1.65);
+      const aura = ctx.createRadialGradient(hazard.x, hazard.y, hr * 0.25, hazard.x, hazard.y, hr * 1.65);
       aura.addColorStop(0, c.resinGlow);
       aura.addColorStop(1, "rgba(255, 160, 40, 0)");
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(hazard.x, hazard.y, r * 1.65, 0, Math.PI * 2);
+      ctx.arc(hazard.x, hazard.y, hr * 1.65, 0, Math.PI * 2);
       ctx.fill();
 
       // Fossilized amber body gradient
       const bodyGrad = ctx.createRadialGradient(
-        hazard.x - r * 0.28,
-        hazard.y - r * 0.28,
-        r * 0.1,
+        hazard.x - hr * 0.28,
+        hazard.y - hr * 0.28,
+        hr * 0.1,
         hazard.x,
         hazard.y,
-        r
+        hr
       );
       bodyGrad.addColorStop(0, "#ffcf6e");
       bodyGrad.addColorStop(0.45, c.resinCore);
@@ -340,27 +373,28 @@ window.Renderer = (function () {
       ctx.strokeStyle = c.resinEdge;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(hazard.x, hazard.y, r, 0, Math.PI * 2);
+      ctx.arc(hazard.x, hazard.y, hr, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       // Inner trapped bubbles / inclusions
       ctx.fillStyle = "rgba(255, 240, 195, 0.32)";
       ctx.beginPath();
-      ctx.arc(hazard.x + r * 0.22, hazard.y + r * 0.18, r * 0.13, 0, Math.PI * 2);
+      ctx.arc(hazard.x + hr * 0.22, hazard.y + hr * 0.18, hr * 0.13, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(hazard.x - r * 0.1, hazard.y + r * 0.34, r * 0.07, 0, Math.PI * 2);
+      ctx.arc(hazard.x - hr * 0.1, hazard.y + hr * 0.34, hr * 0.07, 0, Math.PI * 2);
       ctx.fill();
 
       // Glossy top highlight
       ctx.fillStyle = "rgba(255, 248, 224, 0.48)";
       ctx.beginPath();
-      ctx.ellipse(hazard.x - r * 0.3, hazard.y - r * 0.3, r * 0.28, r * 0.14, -0.55, 0, Math.PI * 2);
+      ctx.ellipse(hazard.x - hr * 0.3, hazard.y - hr * 0.3, hr * 0.28, hr * 0.14, -0.55, 0, Math.PI * 2);
       ctx.fill();
 
       if (hazard.id) {
-        drawLabelBadge(ctx, `${hazard.id.toUpperCase()} • RESIN`, hazard.x, hazard.y + r + 12, c.resinEdge);
+        const secs = hazard.phaseTimer ? ` ${Math.ceil(hazard.phaseTimer)}s` : "";
+        drawLabelBadge(ctx, `${hazard.id.toUpperCase()} • RESIN${secs}`, hazard.x, hazard.y + hr + 12, c.resinEdge);
       }
     });
   }
