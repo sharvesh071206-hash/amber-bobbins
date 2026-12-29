@@ -1,14 +1,146 @@
 // Rich fantasy canvas rendering for Amber Bobbins (fossilized amber cavern style)
 window.Renderer = (function () {
-  // Deterministic floating amber dust motes
-  const DUST_MOTES = Array.from({ length: 28 }, (_, i) => ({
+  // Deterministic floating amber dust motes & spores
+  const DUST_MOTES = Array.from({ length: 38 }, (_, i) => ({
     x: ((i * 197) % 920) + 20,
     y: ((i * 131) % 540) + 20,
-    r: 1.2 + (i % 3) * 0.8,
-    speed: 6 + (i % 5) * 2.5,
+    r: 1.1 + (i % 3) * 0.85,
+    speed: 5 + (i % 5) * 2.4,
     phase: i * 0.9,
-    isTurquoise: i % 6 === 0,
+    isTurquoise: i % 5 === 0,
   }));
+
+  function drawCrystalCluster(ctx, x, y, scale, rotation, colorHex, glowRgba) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+    ctx.scale(scale, scale);
+
+    // Soft ambient glow behind cluster
+    const glow = ctx.createRadialGradient(0, -18, 2, 0, -18, 46);
+    glow.addColorStop(0, glowRgba);
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, -18, 46, 0, Math.PI * 2);
+    ctx.fill();
+
+    const shards = [
+      { dx: -12, h: 30, w: 9, a: -0.28 },
+      { dx: 12, h: 26, w: 8, a: 0.3 },
+      { dx: 0, h: 42, w: 12, a: 0.02 },
+    ];
+    shards.forEach((s) => {
+      ctx.save();
+      ctx.translate(s.dx, 0);
+      ctx.rotate(s.a);
+      ctx.beginPath();
+      ctx.moveTo(-s.w / 2, 0);
+      ctx.lineTo(-s.w * 0.38, -s.h * 0.76);
+      ctx.lineTo(0, -s.h);
+      ctx.lineTo(s.w * 0.38, -s.h * 0.76);
+      ctx.lineTo(s.w / 2, 0);
+      ctx.closePath();
+      ctx.fillStyle = colorHex;
+      ctx.globalAlpha = 0.62;
+      ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = "#fff1cc";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Facet highlight
+      ctx.beginPath();
+      ctx.moveTo(0, -s.h);
+      ctx.lineTo(-s.w * 0.32, -s.h * 0.74);
+      ctx.lineTo(0, -s.h * 0.25);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fill();
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  function drawAmmoniteFossil(ctx, x, y, radius, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "#c99b63";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    const turns = 2.8;
+    const steps = 42;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const angle = t * turns * Math.PI * 2;
+      const r = radius * t;
+      const px = Math.cos(angle) * r;
+      const py = Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFernFossil(ctx, x, y, length, angle, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "#c79a62";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(length, 0);
+    ctx.stroke();
+
+    const pairs = 6;
+    for (let i = 1; i <= pairs; i++) {
+      const px = (i / (pairs + 0.5)) * length;
+      const leaf = (1 - i / (pairs + 2)) * 12;
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px + leaf * 0.6, -leaf);
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px + leaf * 0.6, leaf);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRockFormations(ctx, width, height) {
+    ctx.save();
+    // Upper stalactites silhouette
+    ctx.fillStyle = "rgba(18, 10, 5, 0.72)";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    const topPeaks = [
+      [0, 38], [55, 22], [95, 58], [140, 20], [210, 44], [290, 18],
+      [370, 36], [460, 14], [550, 40], [640, 18], [720, 46], [805, 22],
+      [875, 56], [960, 30], [960, 0],
+    ];
+    topPeaks.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.fill();
+
+    // Lower stalagmites / cavern floor ridge
+    ctx.fillStyle = "rgba(16, 9, 5, 0.78)";
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    const bottomPeaks = [
+      [0, height - 46], [68, height - 28], [130, height - 56], [210, height - 22],
+      [300, height - 38], [405, height - 18], [520, height - 34], [635, height - 16],
+      [740, height - 40], [835, height - 24], [910, height - 58], [960, height - 32],
+      [960, height],
+    ];
+    bottomPeaks.forEach(([x, y]) => ctx.lineTo(x, y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
 
   function getThreadHex(colorKey) {
     const c = window.CONFIG.COLORS;
@@ -53,6 +185,43 @@ window.Renderer = (function () {
       ctx.closePath();
       ctx.fill();
     }
+
+    // Distant warm volumetric light shafts
+    ctx.save();
+    const shaftGrad = ctx.createLinearGradient(0, 0, 260, height);
+    shaftGrad.addColorStop(0, "rgba(255, 194, 82, 0.08)");
+    shaftGrad.addColorStop(1, "rgba(255, 194, 82, 0)");
+    ctx.fillStyle = shaftGrad;
+    ctx.beginPath();
+    ctx.moveTo(140, 0);
+    ctx.lineTo(290, 0);
+    ctx.lineTo(520, height);
+    ctx.lineTo(280, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(610, 0);
+    ctx.lineTo(720, 0);
+    ctx.lineTo(920, height);
+    ctx.lineTo(740, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Embedded fossils etched softly into the cavern rock
+    drawAmmoniteFossil(ctx, 118, 290, 28, 0.22);
+    drawAmmoniteFossil(ctx, 845, 145, 22, 0.18);
+    drawFernFossil(ctx, 790, 485, 76, -0.35, 0.18);
+    drawFernFossil(ctx, 90, 490, 68, -0.25, 0.16);
+
+    // Layered rock silhouettes along top & bottom cavern edges
+    drawRockFormations(ctx, width, height);
+
+    // Glowing amber & turquoise crystal clusters framing the cavern edges
+    drawCrystalCluster(ctx, 56, height - 26, 0.95, 0.16, "#f5a623", "rgba(245, 166, 35, 0.28)");
+    drawCrystalCluster(ctx, width - 64, height - 22, 1.0, -0.18, "#4fd1c5", "rgba(79, 209, 197, 0.24)");
+    drawCrystalCluster(ctx, 84, 34, 0.65, Math.PI - 0.2, "#f5a623", "rgba(245, 166, 35, 0.22)");
+    drawCrystalCluster(ctx, width - 92, 28, 0.62, Math.PI + 0.22, "#4fd1c5", "rgba(79, 209, 197, 0.2)");
 
     // Etched loom grid
     ctx.strokeStyle = c.gridLine;
