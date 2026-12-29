@@ -21,6 +21,12 @@
   const btnUnwind = document.getElementById("btn-unwind");
   const btnHelp = document.getElementById("btn-help");
 
+  const hudLevelName = document.getElementById("hud-level-name");
+  const hudObjective = document.getElementById("hud-objective");
+  const hudGoldenBar = document.getElementById("hud-golden-bar");
+  const hudPct = document.getElementById("hud-pct");
+  const hudThreadPct = document.getElementById("hud-thread-pct");
+
   const overlay = document.getElementById("overlay");
   const screenTitle = document.getElementById("screen-title");
   const screenControls = document.getElementById("screen-controls");
@@ -215,12 +221,25 @@
       state.threadReserves.maxTotal > 0
         ? Math.round((state.threadReserves.total / state.threadReserves.maxTotal) * 100)
         : 0;
+    const seamPct = Math.round(state.level.progress * 100);
     if (reserveTotalLabel) {
       reserveTotalLabel.textContent = `${threadPct}%`;
       reserveTotalLabel.classList.toggle("low", threadPct <= 30);
     }
+    if (hudGoldenBar) hudGoldenBar.style.width = `${seamPct}%`;
+    if (hudPct) hudPct.textContent = `${seamPct}%`;
+    if (hudThreadPct) hudThreadPct.textContent = `${threadPct}%`;
     const activeLevel = window.LEVELS[state.level.current - 1];
     if (previewLevelName && activeLevel) previewLevelName.textContent = activeLevel.name;
+    if (hudLevelName && activeLevel) {
+      hudLevelName.textContent = `Level ${activeLevel.id} • ${activeLevel.name}`;
+    }
+    if (hudObjective) {
+      const nextSeam = state.seamPatterns.find((s) => !s.completed);
+      hudObjective.textContent = nextSeam
+        ? `Next: ${nextSeam.fromPegId.toUpperCase()} → ${nextSeam.toPegId.toUpperCase()} (${nextSeam.color.toUpperCase()})`
+        : "All seams complete!";
+    }
     renderSeamChecklist();
     renderReserveBars();
     window.Renderer.renderPatternPreview(previewCtx, state);
@@ -594,9 +613,12 @@
     if (state.mode === "paused") return;
 
     state.elapsed += dt;
-    state.gears.forEach((gear) => {
-      gear.angle += gear.speed * dt;
-    });
+    // Gears and resin hazards stay inactive during gameplay per current design
+    if (state.mode === "title") {
+      state.gears.forEach((gear) => {
+        gear.angle += gear.speed * dt;
+      });
+    }
 
     // Animate winding thread progress & feedback effects
     state.threadReserves.activeThreads.forEach((seg) => {
